@@ -1,0 +1,239 @@
+// js/main.js
+import { initPrivacy, readConsentedItem, writeConsentedItem } from './core/privacy.js';
+import { toggleAudio, setAudioEnabled, playUiTick } from './core/audio.js';
+import { initShowcaseView } from './ui/showcase-view.js';
+
+const AUDIO_PREF_KEY = 'orbital_audio_enabled';
+
+function handleProtocolBanner() {
+  const warningEl = document.getElementById('file-protocol-warning');
+  if (!warningEl) return;
+  warningEl.hidden = window.location.protocol !== 'file:';
+}
+
+/* Le canvas de la main (créé par hero-hand-3d.js) ne doit exister qu'à l'accueil :
+   ailleurs il est masqué et ne capte plus les clics (cause du blocage de l'Univers 3D). */
+function syncHeroCanvas(activeView) {
+  document.querySelectorAll('canvas').forEach((c) => {
+    if (c.id === 'orbital-canvas') return;
+    const onHome = activeView === 'manifeste';
+    c.classList.add('hero-canvas-layer');
+    c.classList.toggle('is-offscreen', !onHome);
+  });
+}
+
+/* Modules optionnels : si un fichier est absent, le site continue de fonctionner. */
+async function loadOptional(path, exportName) {
+  try {
+    const mod = await import(path);
+    return typeof mod[exportName] === 'function' ? mod[exportName] : null;
+  } catch (err) {
+    console.warn(`Module optionnel introuvable : ${path}`, err);
+    return null;
+  }
+}
+
+/* Secours minimal du bandeau RGPD si privacy-modal.js est absent */
+function fallbackPrivacyModal() {
+  const banner = document.getElementById('rgpd-banner');
+  const open = document.getElementById('btn-rgpd-open');
+  if (!banner) return;
+  if (open) open.addEventListener('click', () => { banner.hidden = !banner.hidden; });
+  ['btn-rgpd-reject', 'btn-rgpd-save', 'btn-rgpd-accept'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.addEventListener('click', () => { banner.hidden = true; });
+  });
+}
+
+const BUILD = '4';
+
+function showUniverseError(err) {
+  const stage = document.querySelector('.universe-stage');
+  if (!stage || stage.querySelector('.universe-error')) return;
+  const box = document.createElement('div');
+  box.className = 'universe-error';
+  const t = document.createElement('strong');
+  t.textContent = 'Univers 3D indisponible';
+  const m = document.createElement('p');
+  m.textContent = String((err && err.message) || err);
+  box.append(t, m);
+  stage.appendChild(box);
+}
+
+async function bootstrap() {
+  const { initHeroHand3D } = await import(`./scenes/hero-hand-3d.js?v=${BUILD}`);
+  const { initSpaceUniverse } = await import(`./scenes/space-universe.js?v=${BUILD}`).catch((err) => {
+    console.error('space-universe.js : chargement impossible', err);
+    return { initSpaceUniverse: () => { throw err; } };
+  });
+
+  handleProtocolBanner();
+  initPrivacy();
+  const initPrivacyModal = await loadOptional('./ui/privacy-modal.js', 'initPrivacyModal');
+  if (initPrivacyModal) initPrivacyModal(); else fallbackPrivacyModal();
+  const initVaultView = await loadOptional('./ui/vault-view.js', 'initVaultView');
+
+  const audioBtn = document.getElementById('btn-audio-toggle');
+  const audioLabel = document.getElementById('audio-label');
+
+  function syncAudioButton(isOn) {
+    if (audioBtn) audioBtn.setAttribute('aria-pressed', String(isOn));
+    if (audioLabel) audioLabel.textContent = isOn ? 'Audio : On' : 'Audio : Off';
+  }
+
+  const savedAudio = readConsentedItem('audio', AUDIO_PREF_KEY, false);
+  if (savedAudio === true) {
+    setAudioEnabled(true);
+    syncAudioButton(true);
+  }
+
+  if (audioBtn) {
+    audioBtn.addEventListener('click', () => {
+      const next = toggleAudio();
+      syncAudioButton(next);
+      writeConsentedItem('audio', AUDIO_PREF_KEY, next);
+    });
+  }
+
+  let spaceScene = null;
+  let activeView = 'manifeste';
+  let showcaseController = null;
+
+  const tabButtons = Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
+  const viewPanels = Array.from(document.querySelectorAll('.view-panel[data-view]'));
+
+  function switchView(targetView) {
+    if (!targetView) return;
+    activeView = targetView;
+
+    tabButtons.forEach((btn) => {
+      const active = btn.dataset.tab === targetView;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    viewPanels.forEach((panel) => {
+      const active = panel.dataset.view === targetView;
+      panel.classList.toggle('is-active', active);
+      panel.hidden = !active;
+    });
+
+    syncHeroCanvas(targetView);
+
+    if (targetView === 'univers' && !spaceScene) {
+      // On attend que le panneau soit affiché pour que le canvas ait une taille réelle.
+      requestAnimationFrame(() => {
+        if (spaceScene) return;
+        try {
+          spaceScene = initSpaceUniverse({
+            onInspectGame(game) {
+              // Plus de pop-up : la fiche s'ouvre dans la Vitrine.
+              switchView('vitrine');
+              if (showcaseController) showcaseController.openGame(game);
+            }
+          });
+        } catch (err) {
+          console.error('Univers 3D : initialisation impossible', err);
+          showUniverseError(err);
+        }
+        window.dispatchEvent(new Event('resize'));
+      });
+    } else if (targetView === 'univers') {
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    }
+
+    if (targetView !== 'univers') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }
+
+  let vaultController = null;
+  showcaseController = initShowcaseView({
+    onFocusPlanet3D() {
+      switchView('univers');
+    },
+    onRoadmapChange(id, done) {
+      if (vaultController && vaultController.setRoadmap) vaultController.setRoadmap(id, done);
+    }
+  });
+
+  if (initVaultView) {
+    vaultController = initVaultView({
+      onUnlockChange(isOpen) {
+        showcaseController.setUnlocked(isOpen);
+      },
+      onPublishConcept(concept) {
+        showcaseController.addPublishedGame(concept);
+      },
+      onDeleteConcept(concept) {
+        showcaseController.removePublishedGame(concept);
+      },
+      onUpdateConcept(id, patch) {
+        showcaseController.updateGame(id, patch);
+      },
+      getGames() {
+        return showcaseController.getGames();
+      }
+    });
+  }
+
+  try {
+    initHeroHand3D();
+  } catch (err) {
+    console.error('Main 3D : initialisation impossible', err);
+  }
+  syncHeroCanvas(activeView);
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playUiTick();
+      switchView(btn.dataset.tab);
+    });
+  });
+
+  document.querySelectorAll('[data-jump-view], [data-nav-target]').forEach((trigger) => {
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      playUiTick();
+      switchView(trigger.dataset.jumpView || trigger.dataset.navTarget);
+    });
+  });
+
+  const camResetBtn = document.getElementById('btn-cam-reset');
+  const camPauseBtn = document.getElementById('btn-cam-pause');
+  const camLockBtn = document.getElementById('btn-cam-lock');
+
+  if (camResetBtn) {
+    camResetBtn.addEventListener('click', () => {
+      playUiTick();
+      if (spaceScene) spaceScene.resetCamera();
+    });
+  }
+
+  if (camPauseBtn) {
+    camPauseBtn.addEventListener('click', () => {
+      playUiTick();
+      if (!spaceScene) return;
+      const isPaused = spaceScene.togglePause();
+      camPauseBtn.setAttribute('aria-pressed', String(isPaused));
+      camPauseBtn.textContent = isPaused ? 'Reprendre orbite' : 'Pause orbite';
+    });
+  }
+
+  if (camLockBtn) {
+    camLockBtn.addEventListener('click', () => {
+      playUiTick();
+      if (spaceScene && typeof spaceScene.toggleCameraLock === 'function') {
+        spaceScene.toggleCameraLock();
+      }
+    });
+  }
+
+  switchView(activeView);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrap);
+} else {
+  bootstrap();
+}

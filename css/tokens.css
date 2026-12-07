@@ -1,0 +1,31 @@
+/* css/tokens.css : Orbital Project, thème Looney Tunes spatial */
+:root {
+  --bg-deep: #07091A;
+  --bg-space: #090B1E;
+  --bg-panel: #12163A;
+  --ink: #04050A;
+  --paper: #FFFFFF;
+  --paper-dim: #E9ECFF;
+  --yellow: #FACC15;          /* réservé aux étoiles / confettis */
+  --sky: #38BDF8;             /* accent principal de l'interface */
+  --sky-hover: #7DD3FC;
+  --blue: #38BDF8;
+  --violet: #8B5CF6;
+  --red: #EF4444;
+  --pink: #EC4899;
+  --green: #4ADE80;
+
+  --font-display: 'Bangers', 'Fredoka', 'Comic Sans MS', system-ui, sans-serif;
+  --font-body: 'Fredoka', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --stroke: 3px;
+  --radius-s: 10px;
+  --radius-m: 18px;
+  --radius-l: 26px;
+  --shadow-s: 3px 3px 0 var(--ink);
+  --shadow-m: 5px 5px 0 var(--ink);
+  --shadow-l: 8px 8px 0 var(--ink);
+  --pop-ease: cubic-bezier(.34, 1.56, .64, 1);
+  --nav-h: 76px;
+}
