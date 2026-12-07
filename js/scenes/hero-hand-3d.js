@@ -245,16 +245,33 @@ export function initHeroHand3D({ trackEl, stickyEl, stageEl, progressBarEl, indi
   const thumbP2 = createToonFingerSegment(0.28, 0.25, 0.52, gloveMat, outlineMat);
   thumbMid.add(thumbP2);
 
-  // Étoiles cartoon flottantes
-  const starGeo = new THREE.OctahedronGeometry(0.16, 0);
-  const floatingStars = Array.from({ length: 12 }, (_, i) => {
-    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfacc15 : 0x38bdf8 });
-    const s = new THREE.Mesh(starGeo, mat);
-    const angle = (i / 12) * Math.PI * 2;
+  // Mini-planètes cartoon qui gravitent autour de la main (sphère + contour + anneau + reflet)
+  const PLANET_COLORS = [0x38bdf8, 0x8b5cf6, 0xec4899, 0xef4444, 0x4ade80, 0xfacc15];
+  const planetGeo = new THREE.SphereGeometry(1, 20, 16);
+  const planetRingGeo = new THREE.TorusGeometry(1.55, 0.09, 8, 36);
+  const planetShineGeo = new THREE.SphereGeometry(0.22, 10, 8);
+  const floatingStars = Array.from({ length: 10 }, (_, i) => {
+    const size = 0.17 + (i % 3) * 0.06;
+    const color = PLANET_COLORS[i % PLANET_COLORS.length];
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(planetGeo, new THREE.MeshBasicMaterial({ color }));
+    const edge = new THREE.Mesh(planetGeo, outlineMat);
+    edge.scale.setScalar(1.14);
+    const shine = new THREE.Mesh(planetShineGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    shine.position.set(-0.4, 0.42, 0.78);
+    group.add(body, edge, shine);
+    if (i % 2 === 0) {
+      const ring = new THREE.Mesh(planetRingGeo, new THREE.MeshBasicMaterial({ color: PLANET_COLORS[(i + 3) % PLANET_COLORS.length] }));
+      ring.rotation.x = Math.PI * 0.42;
+      ring.rotation.y = 0.3;
+      group.add(ring);
+    }
+    group.scale.setScalar(size);
+    const angle = (i / 10) * Math.PI * 2;
     const rad = 2.45 + (i % 3) * 0.45;
-    s.position.set(Math.cos(angle) * rad, ((i % 5) - 2) * 0.75, Math.sin(angle) * rad);
-    handRoot.add(s);
-    return { mesh: s, angle, rad, speed: 0.65 + (i % 3) * 0.2 };
+    group.position.set(Math.cos(angle) * rad, ((i % 5) - 2) * 0.75, Math.sin(angle) * rad);
+    handRoot.add(group);
+    return { mesh: group, angle, rad, speed: 0.65 + (i % 3) * 0.2 };
   });
 
   // Petit anneau cyan discret autour du poignet
@@ -379,8 +396,8 @@ export function initHeroHand3D({ trackEl, stickyEl, stageEl, progressBarEl, indi
       const a = st.angle + t * st.speed;
       st.mesh.position.x = Math.cos(a) * st.rad;
       st.mesh.position.z = Math.sin(a) * st.rad;
-      st.mesh.rotation.y = t * 3;
-      st.mesh.rotation.x = t * 2;
+      st.mesh.rotation.y = t * 1.2;
+      st.mesh.rotation.x = Math.sin(t + st.angle) * 0.3;
     });
 
     renderer.render(scene, camera);

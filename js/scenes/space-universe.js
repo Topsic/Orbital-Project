@@ -3,6 +3,7 @@ import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 import { createEl } from '../core/security.js';
 import { playThrusterPulse, playUiTick } from '../core/audio.js';
 import { GAMES_CATALOG } from '../data/games.js';
+import { getProgress, getDoneList, ROADMAP_PHASES } from '../data/roadmap.js';
 
 export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   const canvas = canvasEl || document.getElementById('orbital-canvas');
@@ -659,7 +660,60 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   const arrivalText = createEl('p', { className: 'hud-arrival__text' });
   const arrivalInspect = createEl('button', { className: 'btn btn--primary btn--sm', text: 'Voir la fiche', attrs: { type: 'button' } });
   const arrivalLeave = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Repartir', attrs: { type: 'button' } });
-  arrivalCard.append(arrivalTitle, arrivalText, createEl('div', { className: 'hud-arrival__actions', children: [arrivalInspect, arrivalLeave] }));
+  const arrivalProgLabel = createEl('span', { className: 'hud-progress__label' });
+  const arrivalProgFill = createEl('div', { className: 'progress__fill' });
+  const arrivalProg = createEl('div', { className: 'hud-progress', children: [arrivalProgLabel, createEl('div', { className: 'progress', children: [arrivalProgFill] })] });
+  arrivalCard.append(arrivalTitle, arrivalText, arrivalProg, createEl('div', { className: 'hud-arrival__actions', children: [arrivalInspect, arrivalLeave] }));
+
+  // Fiche d'information de la planète visée (visible depuis le cockpit comme depuis le chasseur)
+  const infoPanel = createEl('aside', { className: 'hud-info', attrs: { 'aria-live': 'polite' } });
+  const infoHint = createEl('p', { className: 'hud-info__hint', text: 'Visez une planète avec le viseur pour lire la fiche de son projet.' });
+  const infoCode = createEl('span', { className: 'planet-label__code' });
+  const infoStatus = createEl('span', { className: 'badge' });
+  const infoTitle = createEl('h3', { className: 'hud-info__title' });
+  const infoGenre = createEl('p', { className: 'hud-info__genre' });
+  const infoTagline = createEl('p', { className: 'hud-info__text' });
+  const infoStack = createEl('p', { className: 'hud-info__stack' });
+  const infoProgLabel = createEl('span', { className: 'hud-progress__label' });
+  const infoProgFill = createEl('div', { className: 'progress__fill' });
+  const infoGo = createEl('button', { className: 'btn btn--primary btn--sm', text: 'Y aller', attrs: { type: 'button' } });
+  const infoBody = createEl('div', { className: 'hud-info__body', children: [
+    createEl('div', { className: 'hud-info__top', children: [infoCode, infoStatus] }),
+    infoTitle, infoGenre, infoTagline, infoStack,
+    createEl('div', { className: 'hud-progress', children: [infoProgLabel, createEl('div', { className: 'progress', children: [infoProgFill] })] }),
+    infoGo
+  ] });
+  infoPanel.append(infoHint, infoBody);
+  let infoPlanet = null;
+  let infoKey = '';
+  infoGo.addEventListener('click', () => { if (infoPlanet) { playUiTick(); travelTo(infoPlanet); } });
+  const STATUS_CLASS = { 'Disponible': 'badge--green', 'En préparation': 'badge--pink', 'En pause': 'badge--violet', 'Archivé': 'badge--yellow' };
+
+  function progressText(game) {
+    const n = getDoneList(game).length;
+    return `Avancement ${getProgress(game)} % · ${n}/${ROADMAP_PHASES.length} phases`;
+  }
+
+  function showInfo(planet) {
+    infoPlanet = planet;
+    infoHint.hidden = Boolean(planet);
+    infoBody.hidden = !planet;
+    if (!planet) { infoKey = ''; return; }
+    const g = planet.game;
+    const key = [g.id, g.title, g.status, g.genre, g.tagline, g.stack, getProgress(g)].join('|');
+    if (key === infoKey) return;
+    infoKey = key;
+    infoCode.textContent = g.code || '';
+    infoStatus.textContent = g.status || 'Projet';
+    infoStatus.className = `badge ${STATUS_CLASS[g.status] || ''}`.trim();
+    infoTitle.textContent = g.title;
+    infoGenre.textContent = g.genre || '';
+    infoTagline.textContent = g.tagline || '';
+    infoStack.textContent = g.stack || '';
+    infoProgLabel.textContent = progressText(g);
+    infoProgFill.style.width = `${getProgress(g)}%`;
+  }
+  showInfo(null);
 
   const helpEl = createEl('p', {
     className: 'hud-help',
@@ -696,6 +750,8 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     if (!arrivalCard.hidden) {
       arrivalTitle.textContent = autopilot.planet.game.title;
       arrivalText.textContent = `${autopilot.planet.game.code} · ${autopilot.planet.game.tagline || ''}`;
+      arrivalProgLabel.textContent = progressText(autopilot.planet.game);
+      arrivalProgFill.style.width = `${getProgress(autopilot.planet.game)}%`;
     }
     destButtons.forEach((btn, game) => {
       const active = Boolean(autopilot && autopilot.planet.game === game);
@@ -728,10 +784,12 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
       children: [
         createEl('span', { className: 'planet-label__code', text: p.game.code || '' }),
         createEl('span', { className: 'planet-label__name', text: p.game.title }),
+        createEl('span', { className: 'planet-label__pct', text: `${getProgress(p.game)} %` }),
         createEl('span', { className: 'planet-label__arrow', attrs: { 'aria-hidden': 'true' } })
       ]
     });
     p.arrowEl = label.querySelector('.planet-label__arrow');
+    p.pctEl = label.querySelector('.planet-label__pct');
     label.style.setProperty('--planet', '#' + p.mesh.material.color.getHexString());
     label.addEventListener('click', () => travelTo(p));
     labelLayer.appendChild(label);
@@ -739,9 +797,11 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     p.labelEl = label;
   });
 
-  if (stageEl) stageEl.append(labelLayer, destPanel, arrivalCard, helpEl);
+  if (stageEl) stageEl.append(labelLayer, destPanel, infoPanel, arrivalCard, helpEl);
 
   const _labelVec = new THREE.Vector3();
+  const _infoDir = new THREE.Vector3();
+  const _camFwd = new THREE.Vector3();
   function updateLabels() {
     if (!stageEl) return;
     const w = stageEl.clientWidth;
@@ -749,6 +809,9 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     const marginX = 120;
     const topMargin = 110;
     const bottomMargin = 150;
+    let bestPlanet = null;
+    let bestFacing = 0.2;
+    camera.getWorldDirection(_camFwd);
     for (const p of planets) {
       _labelVec.copy(p.mesh.position);
       _labelVec.y += p.bodyRadius * 1.9 + 6;
@@ -769,10 +832,23 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
         sy = Math.max(topMargin, Math.min(h - bottomMargin, sy));
       }
       p.labelEl.classList.toggle('is-offscreen', !inside);
+      _infoDir.copy(p.mesh.position).sub(camera.position).normalize();
+      const facing = _infoDir.dot(_camFwd);
+      if (facing > bestFacing) { bestFacing = facing; bestPlanet = p; }
       if (p.arrowEl) p.arrowEl.textContent = inside ? '' : arrow;
       const scale = inside ? Math.max(0.75, Math.min(1.1, 330 / dist + 0.4)) : 0.9;
       p.labelEl.style.zIndex = String(Math.max(1, 1000 - Math.round(dist)));
       p.labelEl.style.transform = `translate(-50%, ${inside ? '-100%' : '-50%'}) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${scale.toFixed(2)})`;
+    }
+    const docked = autopilot && autopilot.phase === 'docked';
+    infoPanel.hidden = Boolean(docked);
+    if (docked) {
+      arrivalProgLabel.textContent = progressText(autopilot.planet.game);
+      arrivalProgFill.style.width = `${getProgress(autopilot.planet.game)}%`;
+    } else {
+      const target = bestPlanet || (autopilot ? autopilot.planet : null);
+      showInfo(target);
+      planets.forEach((p) => { if (p.pctEl) p.pctEl.textContent = `${getProgress(p.game)} %`; });
     }
   }
 

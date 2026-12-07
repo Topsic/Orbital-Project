@@ -147,14 +147,21 @@ async function bootstrap() {
     }
   }
 
+  let vaultController = null;
   showcaseController = initShowcaseView({
     onFocusPlanet3D() {
       switchView('univers');
+    },
+    onRoadmapChange(id, done) {
+      if (vaultController && vaultController.setRoadmap) vaultController.setRoadmap(id, done);
     }
   });
 
   if (initVaultView) {
-    initVaultView({
+    vaultController = initVaultView({
+      onUnlockChange(isOpen) {
+        showcaseController.setUnlocked(isOpen);
+      },
       onPublishConcept(concept) {
         showcaseController.addPublishedGame(concept);
       },

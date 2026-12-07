@@ -217,7 +217,7 @@ function loadOverrides() {
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
-export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConcept, getGames } = {}) {
+export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConcept, getGames, onUnlockChange } = {}) {
   const lockScreen = document.getElementById('vault-lock-screen');
   const unlockedScreen = document.getElementById('vault-unlocked-screen');
   const form = document.getElementById('vault-unlock-form');
@@ -229,7 +229,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
   // Copie des projets d'origine (avant toute modification) pour pouvoir les rétablir
   const originals = new Map();
   (typeof getGames === 'function' ? getGames() : []).forEach((g) => {
-    originals.set(g.id, clone({ title: g.title, status: g.status, filterKey: g.filterKey, genre: g.genre, stack: g.stack, tagline: g.tagline, repoUrl: g.repoUrl || '', acts: g.acts || [] }));
+    originals.set(g.id, clone({ title: g.title, status: g.status, filterKey: g.filterKey, genre: g.genre, stack: g.stack, tagline: g.tagline, repoUrl: g.repoUrl || '', acts: g.acts || [], done: g.done || [] }));
   });
   let overrides = loadOverrides();
   Object.entries(overrides).forEach(([id, patch]) => { if (originals.has(id) && typeof onUpdateConcept === 'function') onUpdateConcept(id, patch); });
@@ -579,6 +579,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     unlockedScreen.hidden = false;
     if (badge) { badge.textContent = 'Déverrouillé'; badge.classList.add('badge--green'); }
     if (!built) buildUnlocked();
+    if (typeof onUnlockChange === 'function') onUnlockChange(true);
   }
 
   function lock() {
@@ -587,6 +588,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     input.value = '';
     if (feedback) feedback.textContent = '';
     if (badge) { badge.textContent = 'Verrouillé'; badge.classList.remove('badge--green'); }
+    if (typeof onUnlockChange === 'function') onUnlockChange(false);
   }
 
   form.addEventListener('submit', (e) => {
@@ -602,5 +604,5 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     }
   });
 
-  return { lock, unlock };
+  return { lock, unlock, setRoadmap(id, done) { applyPatch(id, { done }); } };
 }
