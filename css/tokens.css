@@ -1,0 +1,65 @@
+/* css/tokens.css */
+:root {
+  /* Palette Spatiale : Noir Profond, Bleu Nuit & Violet Cosmique */
+  --color-carbone: #06070D;
+  --color-carbone-elevated: #0D1120;
+  --color-carbone-surface: #151C33;
+  --color-papier: #EEF2FF;
+  --color-papier-soft: #C7D2FE;
+  --color-papier-muted: #818CF8;
+  --color-vermillon: #8B5CF6;
+  --color-vermillon-hover: #A78BFA;
+  --color-vermillon-ink: #06070D;
+  --color-cyan-space: #38BDF8;
+
+  /* Bordures et effets lumineux */
+  --border-subtle: rgba(139, 92, 246, 0.22);
+  --border-strong: rgba(56, 189, 248, 0.42);
+  --border-vermillon: rgba(167, 139, 250, 0.72);
+  --focus-ring: 2px solid #38BDF8;
+  --shadow-modal: 0 24px 64px rgba(2, 4, 12, 0.85);
+  --shadow-hud: 0 12px 32px rgba(4, 6, 18, 0.72);
+
+  /* Typographie moderne spatiale */
+  --font-serif: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Échelle typographique */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.45rem;
+  --text-2xl: clamp(1.75rem, 3.2vw, 2.5rem);
+  --text-display: clamp(2.1rem, 4.6vw, 3.85rem);
+
+  /* Espacements et dimensions */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+  --space-10: 4rem;
+
+  --container-max: 1240px;
+  --nav-height-mobile: 68px;
+  --nav-height-desktop: 64px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  /* Couches z-index */
+  --z-base: 1;
+  --z-hud: 20;
+  --z-nav: 40;
+  --z-rgpd: 60;
+  --z-warning: 80;
+  --z-modal: 100;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-med: 280ms;
+}

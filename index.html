@@ -1,0 +1,233 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://unpkg.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+  <meta name="description" content="Orbital Project, studio indépendant de jeux vidéo cartoonesques et d'exploration spatiale.">
+  <meta name="theme-color" content="#0A0B1A">
+  <title>Orbital Project | Studio Spatial Cartoon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body>
+  <aside id="file-protocol-warning" class="protocol-warning" role="alert">
+    <div class="protocol-warning__inner">
+      <span class="badge badge--vermillon">Mode local détecté (file://)</span>
+      <p>
+        Lancez <code>python -m http.server 5500</code> dans le dossier du projet, puis ouvrez <code>http://localhost:5500</code>.
+      </p>
+    </div>
+  </aside>
+
+  <header class="site-nav" role="banner">
+    <div class="site-nav__inner">
+      <a href="#manifeste" class="brand" data-nav-target="manifeste" aria-label="Orbital Project, retour au manifeste">
+        <span class="brand__dot" aria-hidden="true"></span>
+        <span class="brand__name">ORBITAL PROJECT</span>
+      </a>
+
+      <nav class="site-nav__tabs" role="tablist" aria-label="Navigation principale">
+        <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" aria-controls="view-manifeste" data-tab="manifeste">
+          <span class="nav-tab__index">01</span>
+          <span class="nav-tab__label">Manifeste</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-vitrine" data-tab="vitrine">
+          <span class="nav-tab__index">02</span>
+          <span class="nav-tab__label">Vitrine</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-univers" data-tab="univers">
+          <span class="nav-tab__index">03</span>
+          <span class="nav-tab__label">Univers 3D</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-coffre" data-tab="coffre">
+          <span class="nav-tab__index">04</span>
+          <span class="nav-tab__label">Coffre</span>
+        </button>
+      </nav>
+
+      <div class="site-nav__actions">
+        <button type="button" id="btn-audio-toggle" class="btn btn--utility" aria-pressed="false" aria-label="Activer ou couper l'ambiance sonore">
+          <span class="status-led" id="audio-led" aria-hidden="true"></span>
+          <span id="audio-label">Audio : Off</span>
+        </button>
+        <button type="button" id="btn-rgpd-open" class="btn btn--utility" aria-label="Ouvrir les paramètres RGPD">
+          RGPD
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-main" class="app-main">
+    <!-- VUE 01 : MANIFESTE (PISTE 500VH STICKY) -->
+    <section id="view-manifeste" class="view-panel is-active" role="tabpanel" data-view="manifeste">
+      <div class="manifeste-track" id="manifeste-track">
+        <div class="manifeste-sticky">
+          <div class="manifeste-grid">
+            <div class="manifeste-meta">
+              <p class="eyebrow">STUDIO INDÉPENDANT</p>
+              <div class="manifeste-progress" aria-hidden="true">
+                <div class="manifeste-progress__bar" id="manifeste-progress-bar"></div>
+              </div>
+              <p class="mono-caption" id="manifeste-step-indicator">SÉQUENCE 01 / 05</p>
+            </div>
+
+            <div class="manifeste-stage" id="manifeste-stage">
+              <article class="manifeste-chapter is-visible" data-step="0">
+                <h1 class="display-title">Des mondes cartoon pleins d’énergie.</h1>
+                <p class="lead-copy">
+                  Orbital Project imagine des jeux vidéo expressifs où chaque rebond, chaque fusée et chaque rouage prend vie avec humour.
+                </p>
+                <div class="action-row">
+                  <button type="button" class="btn btn--primary" data-jump-view="univers">Monter dans le vaisseau</button>
+                  <button type="button" class="btn btn--secondary" data-jump-view="vitrine">Voir les jeux</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 02 : VITRINE -->
+    <section id="view-vitrine" class="view-panel" role="tabpanel" data-view="vitrine" hidden>
+      <div class="container section-block">
+        <header class="section-header">
+          <div>
+            <p class="eyebrow">PRODUCTIONS & PROTOTYPES</p>
+            <h2 class="section-title">Vitrine du studio</h2>
+          </div>
+        </header>
+
+        <div id="vitrine-grid" class="vitrine-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- VUE 03 : UNIVERS 3D (INTERFACE ULTRA ÉPURÉE) -->
+    <section id="view-univers" class="view-panel view-panel--full" role="tabpanel" data-view="univers" hidden>
+      <div class="universe-stage">
+        <canvas id="orbital-canvas" class="orbital-canvas" aria-label="Simulation spatiale cartoon en 3D"></canvas>
+
+        <div class="spatial-hud" aria-label="Contrôles de vol">
+          <div class="spatial-hud__top">
+            <div class="hud-panel">
+              <span class="hud-label" id="hud-sector-name">PASSERELLE AMIRALE</span>
+            </div>
+          </div>
+
+          <div class="spatial-hud__center" aria-hidden="true">
+            <div class="reticle" id="hud-reticle"></div>
+          </div>
+
+          <div class="spatial-hud__bottom">
+            <div class="hud-controls" role="group" aria-label="Contrôles du vaisseau">
+              <button type="button" class="btn btn--secondary btn--sm" id="btn-cam-lock">Lock (R)</button>
+              <button type="button" class="btn btn--secondary btn--sm" id="btn-cam-reset">Recentrer</button>
+              <button type="button" class="btn btn--secondary btn--sm" id="btn-cam-pause" aria-pressed="false">Pause</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 04 : COFFRE PRIVÉ -->
+    <section id="view-coffre" class="view-panel" role="tabpanel" data-view="coffre" hidden>
+      <div class="container section-block">
+        <header class="section-header">
+          <div>
+            <p class="eyebrow">ARCHIVES CHIFFRÉES</p>
+            <h2 class="section-title">Coffre du studio</h2>
+          </div>
+          <span class="badge" id="vault-status-badge">Verrouillé</span>
+        </header>
+
+        <div id="vault-lock-screen" class="vault-card vault-card--lock">
+          <h3 class="vault-card__title">Authentification requise</h3>
+          <p class="vault-card__text">
+            Saisissez la clé d'accréditation pour accéder au générateur D6 et aux outils internes.
+          </p>
+          <form id="vault-unlock-form" class="vault-form" novalidate>
+            <label for="vault-passcode" class="form-label">Clé d'accès (démo : ORBITAL-2026)</label>
+            <div class="vault-form__row">
+              <input type="password" id="vault-passcode" class="form-input" placeholder="Entrez la clé..." autocomplete="off" required>
+              <button type="submit" class="btn btn--primary">Déverrouiller</button>
+            </div>
+            <p id="vault-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div id="vault-unlocked-screen" class="vault-unlocked" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODALE 4 ACTES -->
+  <dialog id="modal-four-acts" class="modal-acts" aria-labelledby="modal-project-title">
+    <div class="modal-acts__frame">
+      <header class="modal-acts__header">
+        <div>
+          <span class="badge badge--vermillon" id="modal-project-code">PRJ-01</span>
+          <h2 class="modal-acts__title" id="modal-project-title">Titre du projet</h2>
+        </div>
+        <button type="button" id="btn-modal-close" class="btn btn--utility" aria-label="Fermer la fiche">Fermer</button>
+      </header>
+
+      <nav class="modal-acts__stepper" role="tablist" aria-label="Les quatre actes du projet">
+        <button type="button" class="act-tab is-active" role="tab" aria-selected="true" data-act="0">Acte I : Genèse</button>
+        <button type="button" class="act-tab" role="tab" aria-selected="false" data-act="1">Acte II : Systèmes</button>
+        <button type="button" class="act-tab" role="tab" aria-selected="false" data-act="2">Acte III : Esthétique</button>
+        <button type="button" class="act-tab" role="tab" aria-selected="false" data-act="3">Acte IV : Télémétrie</button>
+      </nav>
+
+      <div class="modal-acts__body" id="modal-act-body"></div>
+
+      <footer class="modal-acts__footer">
+        <button type="button" id="btn-act-prev" class="btn btn--secondary btn--sm">Acte précédent</button>
+        <span class="mono-caption" id="modal-act-counter">ACTE 1 SUR 4</span>
+        <button type="button" id="btn-act-next" class="btn btn--primary btn--sm">Acte suivant</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- BANDEAU RGPD -->
+  <aside id="rgpd-banner" class="rgpd-banner" role="region" aria-label="Préférences de confidentialité RGPD" hidden>
+    <div class="rgpd-banner__content">
+      <div class="rgpd-banner__header">
+        <span class="badge badge--vermillon">CONFIDENTIALITÉ & RGPD</span>
+        <h2 class="rgpd-banner__title">Gestion locale de vos préférences</h2>
+      </div>
+      <p class="rgpd-banner__text">
+        Aucun traceur publicitaire n'est utilisé. Vos préférences restent stockées localement sur votre navigateur.
+      </p>
+
+      <div class="rgpd-options">
+        <label class="rgpd-option">
+          <input type="checkbox" checked disabled>
+          <span><strong>Essentiel</strong> (navigation et sécurité)</span>
+        </label>
+        <label class="rgpd-option">
+          <input type="checkbox" id="rgpd-pref-storage" checked>
+          <span><strong>Stockage local</strong> (coffre chiffré)</span>
+        </label>
+        <label class="rgpd-option">
+          <input type="checkbox" id="rgpd-pref-audio" checked>
+          <span><strong>Audio</strong> (mémoriser le volume)</span>
+        </label>
+      </div>
+
+      <div class="rgpd-banner__actions">
+        <button type="button" id="btn-rgpd-reject" class="btn btn--secondary btn--sm">Refuser</button>
+        <button type="button" id="btn-rgpd-save" class="btn btn--secondary btn--sm">Enregistrer</button>
+        <button type="button" id="btn-rgpd-accept" class="btn btn--primary btn--sm">Tout accepter</button>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

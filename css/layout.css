@@ -1,0 +1,301 @@
+/* atelier-orbital/css/layout.css */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background-color: var(--color-carbone);
+  color: var(--color-papier);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--color-carbone);
+  color: var(--color-papier);
+  padding-bottom: var(--nav-height-mobile);
+}
+
+@media (min-width: 860px) {
+  body {
+    padding-top: var(--nav-height-desktop);
+    padding-bottom: 0;
+  }
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 860px) {
+  .container {
+    padding-inline: var(--space-6);
+  }
+}
+
+/* Barre de navigation : en bas sur mobile, en haut dès 860px */
+.site-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  height: var(--nav-height-mobile);
+  background-color: rgba(17, 18, 21, 0.96);
+  border-top: 1px solid var(--border-subtle);
+  backdrop-filter: blur(10px);
+}
+
+.site-nav__inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  height: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-3);
+  gap: var(--space-2);
+}
+
+.brand {
+  display: none;
+}
+
+.site-nav__tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+  height: 100%;
+  align-items: center;
+}
+
+.site-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (min-width: 860px) {
+  .site-nav {
+    top: 0;
+    bottom: auto;
+    height: var(--nav-height-desktop);
+    border-top: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .site-nav__inner {
+    grid-template-columns: auto 1fr auto;
+    padding-inline: var(--space-6);
+    gap: var(--space-5);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    text-decoration: none;
+    color: var(--color-papier);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .site-nav__tabs {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+}
+
+/* Panneaux de vues */
+.app-main {
+  position: relative;
+  z-index: var(--z-base);
+}
+
+.view-panel {
+  min-height: calc(100vh - var(--nav-height-mobile));
+}
+
+@media (min-width: 860px) {
+  .view-panel {
+    min-height: calc(100vh - var(--nav-height-desktop));
+  }
+}
+
+.section-block {
+  padding-block: var(--space-6) var(--space-10);
+}
+
+.section-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+@media (min-width: 860px) {
+  .section-header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+/* Accueil Manifeste : piste 500vh sticky */
+.manifeste-track {
+  position: relative;
+  height: 500vh;
+}
+
+.manifeste-sticky {
+  position: sticky;
+  top: 0;
+  height: calc(100vh - var(--nav-height-mobile));
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(230, 72, 46, 0.14), transparent 44%),
+    linear-gradient(180deg, var(--color-carbone) 0%, #0D0E11 100%);
+}
+
+@media (min-width: 860px) {
+  .manifeste-sticky {
+    top: var(--nav-height-desktop);
+    height: calc(100vh - var(--nav-height-desktop));
+  }
+}
+
+.manifeste-grid {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 860px) {
+  .manifeste-grid {
+    padding-inline: var(--space-6);
+    grid-template-columns: 220px minmax(0, 1fr) 220px;
+    align-items: center;
+    gap: var(--space-6);
+  }
+}
+
+.manifeste-stage {
+  position: relative;
+  min-height: 290px;
+  display: grid;
+  align-items: center;
+}
+
+.manifeste-chapter {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+  transition: opacity var(--duration-med) var(--ease-out), transform var(--duration-med) var(--ease-out);
+}
+
+.manifeste-chapter.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.manifeste-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+@media (min-width: 860px) {
+  .manifeste-telemetry {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+}
+
+/* Grille Vitrine */
+.vitrine-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 720px) {
+  .vitrine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .vitrine-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Scène Univers 3D */
+.view-panel--full {
+  height: calc(100vh - var(--nav-height-mobile));
+  overflow: hidden;
+}
+
+@media (min-width: 860px) {
+  .view-panel--full {
+    height: calc(100vh - var(--nav-height-desktop));
+  }
+}
+
+.universe-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.orbital-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.orbital-canvas:active {
+  cursor: grabbing;
+}
+
+/* Grille Coffre */
+.vault-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 860px) {
+  .vault-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

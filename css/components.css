@@ -1,0 +1,715 @@
+/* css/components.css */
+/* Avertissement protocole file:// */
+.protocol-warning {
+  position: relative;
+  z-index: var(--z-warning);
+  background-color: var(--color-carbone-elevated);
+  border-bottom: 3px solid #04050A;
+  padding: var(--space-3) var(--space-4);
+}
+
+.protocol-warning__inner {
+  max-width: var(--container-max);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.protocol-warning__inner p {
+  margin: 0;
+  color: var(--color-papier);
+}
+
+.protocol-warning__inner code {
+  font-family: var(--font-mono);
+  background-color: var(--color-carbone);
+  color: var(--color-cyan-space);
+  padding: 0.1rem 0.4rem;
+  border: 2px solid #04050A;
+  border-radius: var(--radius-sm);
+}
+
+/* Typographie Cartoon Looney Tunes */
+.eyebrow,
+.mono-caption,
+.hud-label,
+.badge {
+  font-family: "Fredoka", "Space Grotesk", sans-serif;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  color: #38BDF8;
+  text-shadow: 2px 2px 0 #04050A;
+}
+
+.mono-caption {
+  margin: 0;
+  color: var(--color-papier-soft);
+}
+
+.display-title {
+  margin: 0 0 var(--space-4);
+  font-family: "Fredoka", "Space Grotesk", sans-serif;
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.06;
+  color: #FFFFFF;
+  -webkit-text-stroke: 1.5px #04050A;
+  text-shadow: 4px 4px 0 #04050A, 0 8px 24px rgba(124, 58, 237, 0.55);
+}
+
+.section-title {
+  margin: 0;
+  font-family: "Fredoka", "Space Grotesk", sans-serif;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  text-shadow: 3px 3px 0 #04050A;
+}
+
+.lead-copy {
+  margin: 0 0 var(--space-5);
+  max-width: 50ch;
+  font-family: "Fredoka", "Space Grotesk", sans-serif;
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: #E0E7FF;
+  text-shadow: 2px 2px 0 #04050A;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 2.5px solid #04050A;
+  box-shadow: 3px 3px 0 #04050A;
+  background-color: var(--color-carbone-surface);
+  color: #FFFFFF;
+}
+
+.badge--vermillon {
+  background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%);
+  color: #FFFFFF;
+}
+
+/* Navigation et onglets cartoon encrés */
+.brand__name {
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 2px 0 #04050A;
+}
+
+.brand__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #04050A;
+  background: radial-gradient(circle, #FACC15 0%, #8B5CF6 100%);
+  box-shadow: 2px 2px 0 #04050A;
+}
+
+.nav-tab {
+  appearance: none;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  color: var(--color-papier-soft);
+  font-family: "Fredoka", sans-serif;
+  font-weight: 600;
+  font-size: var(--text-xs);
+  padding: var(--space-2);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease;
+}
+
+@media (min-width: 860px) {
+  .nav-tab {
+    flex-direction: row;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-sm);
+  }
+}
+
+.nav-tab__index {
+  color: #38BDF8;
+  font-size: 0.75rem;
+}
+
+.nav-tab:hover {
+  color: #FFFFFF;
+  transform: translateY(-2px);
+  background-color: var(--color-carbone-elevated);
+}
+
+.nav-tab.is-active {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #7C3AED 0%, #2563EB 100%);
+  border-color: #04050A;
+  box-shadow: 3px 3px 0 #04050A;
+}
+
+/* Boutons cartoon à rebond et bordure encrée noire */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 42px;
+  padding: 0.55rem 1.2rem;
+  border-radius: 12px;
+  border: 3px solid #04050A;
+  box-shadow: 4px 4px 0 #04050A;
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #04050A;
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #04050A;
+}
+
+.btn--sm {
+  min-height: 36px;
+  padding: 0.35rem 0.9rem;
+  font-size: var(--text-xs);
+}
+
+.btn--primary {
+  background: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%);
+  color: #FFFFFF;
+}
+
+.btn--secondary {
+  background-color: #1E293B;
+  color: #EEF2FF;
+}
+
+.btn--utility {
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  background-color: #172038;
+  color: #EEF2FF;
+  font-size: var(--text-xs);
+}
+
+.btn--utility[aria-pressed="true"] {
+  background: linear-gradient(135deg, #7C3AED 0%, #2563EB 100%);
+  color: #FFFFFF;
+}
+
+.btn:focus-visible,
+.nav-tab:focus-visible,
+.act-tab:focus-visible,
+.form-input:focus-visible {
+  outline: 3px solid #38BDF8;
+  outline-offset: 2px;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.status-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #04050A;
+  background-color: #94A3B8;
+}
+
+.btn--utility[aria-pressed="true"] .status-led {
+  background-color: #FACC15;
+}
+
+/* Manifeste & Scène Main 3D Cartoon */
+.manifeste-sticky {
+  background:
+    radial-gradient(circle at 72% 38%, rgba(139, 92, 246, 0.35), transparent 46%),
+    radial-gradient(circle at 26% 72%, rgba(56, 189, 248, 0.25), transparent 50%),
+    linear-gradient(180deg, #060711 0%, #0D1126 100%);
+}
+
+.hero-hand-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  z-index: 0;
+  cursor: grab;
+}
+
+.hero-hand-canvas:active {
+  cursor: grabbing;
+}
+
+.manifeste-grid--overlay {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.manifeste-grid--overlay button,
+.manifeste-grid--overlay a {
+  pointer-events: auto;
+}
+
+.manifeste-progress {
+  width: 100%;
+  height: 10px;
+  background-color: #0F172A;
+  border: 2.5px solid #04050A;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin-block: var(--space-3);
+}
+
+.manifeste-progress__bar {
+  width: 20%;
+  height: 100%;
+  background: linear-gradient(90deg, #38BDF8 0%, #A855F7 100%);
+  transition: width var(--duration-fast) linear;
+}
+
+/* Cartes Vitrine Cartoon */
+.project-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #131936 0%, #0B0F24 100%);
+  border: 3px solid #04050A;
+  border-radius: 16px;
+  padding: var(--space-5);
+  box-shadow: 6px 6px 0 #04050A;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease;
+}
+
+.project-card:hover {
+  transform: translate(-3px, -4px);
+  box-shadow: 9px 10px 0 #04050A;
+}
+
+.project-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.project-card__title {
+  margin: 0 0 var(--space-2);
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.project-card__tagline {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
+  color: #C7D2FE;
+}
+
+.project-card__specs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  margin-bottom: var(--space-5);
+  border-top: 2px dashed rgba(139, 92, 246, 0.35);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-papier-muted);
+}
+
+.project-card__specs strong {
+  display: block;
+  color: #FFFFFF;
+}
+
+/* Modale 4 actes */
+.modal-acts {
+  width: min(92vw, 780px);
+  max-height: 88vh;
+  padding: 0;
+  border: 3px solid #04050A;
+  border-radius: 18px;
+  background-color: var(--color-carbone-elevated);
+  color: var(--color-papier);
+  box-shadow: 10px 10px 0 #04050A;
+}
+
+.modal-acts::backdrop {
+  background-color: rgba(4, 5, 12, 0.85);
+  backdrop-filter: blur(6px);
+}
+
+.modal-acts__frame {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+
+.modal-acts__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-bottom: 3px solid #04050A;
+}
+
+.modal-acts__title {
+  margin: var(--space-2) 0 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.modal-acts__stepper {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background-color: var(--color-carbone);
+  border-bottom: 3px solid #04050A;
+}
+
+@media (min-width: 680px) {
+  .modal-acts__stepper {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.act-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: var(--space-3) var(--space-2);
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-papier-muted);
+  cursor: pointer;
+  text-align: center;
+}
+
+.act-tab:hover {
+  color: #FFFFFF;
+}
+
+.act-tab.is-active {
+  color: #FFFFFF;
+  background-color: var(--color-carbone-surface);
+  border-bottom-color: #38BDF8;
+}
+
+.modal-acts__body {
+  padding: var(--space-5);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.act-panel__heading {
+  margin: 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.act-panel__copy {
+  margin: 0;
+  color: var(--color-papier-soft);
+}
+
+.act-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.act-metric {
+  padding: var(--space-3);
+  background-color: var(--color-carbone);
+  border: 2.5px solid #04050A;
+  border-radius: 12px;
+}
+
+.act-metric__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-papier-muted);
+}
+
+.act-metric__val {
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: #38BDF8;
+}
+
+.modal-acts__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 3px solid #04050A;
+  background-color: var(--color-carbone);
+}
+
+/* HUD Spatial Minimaliste (sans cadres superflus) */
+.spatial-hud {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.spatial-hud__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.spatial-hud__bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.hud-panel {
+  pointer-events: auto;
+  background-color: rgba(13, 17, 38, 0.88);
+  border: 2.5px solid #04050A;
+  border-radius: 12px;
+  padding: 0.45rem 0.9rem;
+  box-shadow: 4px 4px 0 #04050A;
+}
+
+.hud-label {
+  display: block;
+  color: #38BDF8;
+  font-size: 0.78rem;
+}
+
+.hud-controls {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.spatial-hud__center {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.reticle {
+  width: 34px;
+  height: 34px;
+  border: 2.5px solid rgba(56, 189, 248, 0.65);
+  border-radius: 50%;
+  position: relative;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 150ms ease;
+}
+
+.reticle.is-locked {
+  border-color: #FACC15;
+  transform: scale(1.2);
+}
+
+/* Coffre privé */
+.vault-card,
+.vault-item {
+  background-color: var(--color-carbone-elevated);
+  border: 3px solid #04050A;
+  border-radius: 16px;
+  padding: var(--space-5);
+  box-shadow: 5px 5px 0 #04050A;
+}
+
+.vault-card--lock {
+  max-width: 560px;
+}
+
+.vault-card__title,
+.vault-item__title {
+  margin: 0 0 var(--space-2);
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.vault-card__text,
+.vault-item__desc {
+  margin: 0 0 var(--space-4);
+  color: var(--color-papier-soft);
+}
+
+.form-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-xs);
+  color: var(--color-papier-muted);
+}
+
+.vault-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.form-input {
+  flex: 1 1 220px;
+  min-height: 42px;
+  padding: 0.5rem 0.85rem;
+  background-color: var(--color-carbone);
+  border: 2.5px solid #04050A;
+  border-radius: 10px;
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.form-feedback {
+  margin: var(--space-3) 0 0;
+  min-height: 1.4em;
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-xs);
+  color: #38BDF8;
+}
+
+.vault-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.vault-item__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* Bandeau RGPD */
+.rgpd-banner {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(var(--nav-height-mobile) + var(--space-3));
+  z-index: var(--z-rgpd);
+  background-color: var(--color-carbone-elevated);
+  border: 3px solid #04050A;
+  border-radius: 16px;
+  padding: var(--space-4);
+  box-shadow: 6px 6px 0 #04050A;
+}
+
+@media (min-width: 860px) {
+  .rgpd-banner {
+    left: auto;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    width: min(460px, calc(100vw - 3rem));
+    padding: var(--space-5);
+  }
+}
+
+.rgpd-banner__header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.rgpd-banner__title {
+  margin: 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.rgpd-banner__text {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-papier-soft);
+}
+
+.rgpd-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  background-color: var(--color-carbone);
+  border: 2px solid #04050A;
+  border-radius: 10px;
+}
+
+.rgpd-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-family: "Fredoka", sans-serif;
+  color: var(--color-papier-soft);
+  cursor: pointer;
+}
+
+.rgpd-option input[type="checkbox"] {
+  accent-color: #8B5CF6;
+  width: 16px;
+  height: 16px;
+}
+
+.rgpd-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
