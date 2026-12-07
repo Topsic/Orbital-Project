@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://unpkg.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
   <meta name="description" content="Orbital Project, studio indépendant de jeux vidéo cartoonesques et d'exploration spatiale.">
-  <meta name="theme-color" content="#0A0B1A">
+  <meta name="theme-color" content="#07091A">
   <title>Orbital Project | Studio Spatial Cartoon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/layout.css">
   <link rel="stylesheet" href="./css/components.css">
@@ -165,34 +165,6 @@
       </div>
     </section>
   </main>
-
-  <!-- MODALE 4 ACTES -->
-  <dialog id="modal-four-acts" class="modal-acts" aria-labelledby="modal-project-title">
-    <div class="modal-acts__frame">
-      <header class="modal-acts__header">
-        <div>
-          <span class="badge badge--vermillon" id="modal-project-code">PRJ-01</span>
-          <h2 class="modal-acts__title" id="modal-project-title">Titre du projet</h2>
-        </div>
-        <button type="button" id="btn-modal-close" class="btn btn--utility" aria-label="Fermer la fiche">Fermer</button>
-      </header>
-
-      <nav class="modal-acts__stepper" role="tablist" aria-label="Les quatre actes du projet">
-        <button type="button" class="act-tab is-active" role="tab" aria-selected="true" data-act="0">Acte I : Genèse</button>
-        <button type="button" class="act-tab" role="tab" aria-selected="false" data-act="1">Acte II : Systèmes</button>
-        <button type="button" class="act-tab" role="tab" aria-selected="false" data-act="2">Acte III : Esthétique</button>
-        <button type="button" class="act-tab" role="tab" aria-selected="false" data-act="3">Acte IV : Télémétrie</button>
-      </nav>
-
-      <div class="modal-acts__body" id="modal-act-body"></div>
-
-      <footer class="modal-acts__footer">
-        <button type="button" id="btn-act-prev" class="btn btn--secondary btn--sm">Acte précédent</button>
-        <span class="mono-caption" id="modal-act-counter">ACTE 1 SUR 4</span>
-        <button type="button" id="btn-act-next" class="btn btn--primary btn--sm">Acte suivant</button>
-      </footer>
-    </div>
-  </dialog>
 
   <!-- BANDEAU RGPD -->
   <aside id="rgpd-banner" class="rgpd-banner" role="region" aria-label="Préférences de confidentialité RGPD" hidden>

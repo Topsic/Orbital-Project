@@ -1,351 +1,220 @@
-// atelier-orbital/js/ui/showcase-view.js
-import { createEl, clearElement, isValidHttpsUrl } from '../core/security.js';
-import { playUiTick } from '../core/audio.js';
+// js/ui/showcase-view.js
 import { GAMES_CATALOG } from '../data/games.js';
-import { createProjectThumbnail } from '../scenes/thumbnails.js';
+import { createEl, clearElement } from '../core/security.js';
+import { playUiTick } from '../core/audio.js';
 
-export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D } = {}) {
-  const sectionEl = document.getElementById('view-vitrine');
-  const gridEl = document.getElementById('vitrine-grid');
-  if (!sectionEl || !gridEl) {
-    return { addPublishedGame() {}, refresh() {} };
+const FILTERS = [
+  { key: 'all', label: 'Tous' },
+  { key: 'production', label: 'Productions' },
+  { key: 'prototype', label: 'Prototypes' },
+  { key: 'archive', label: 'Archives' }
+];
+
+export const STATUSES = ['Disponible', 'En préparation', 'En pause', 'Archivé'];
+const STATUS_BADGE = { 'Disponible': 'badge--green', 'En préparation': 'badge--pink', 'En pause': 'badge--violet', 'Archivé': 'badge--yellow' };
+const EDITABLE = ['title', 'status', 'filterKey', 'genre', 'stack', 'tagline', 'repoUrl', 'acts'];
+
+function buildFiche(game) {
+  const acts = Array.isArray(game.acts) ? game.acts : [];
+  const fiche = createEl('div', { className: 'game-card__fiche', attrs: { hidden: true } });
+  if (acts.length === 0) {
+    fiche.appendChild(createEl('p', { text: 'Fiche détaillée à venir.' }));
+    return fiche;
   }
+  const tabs = createEl('div', { className: 'fiche__tabs', attrs: { role: 'tablist' } });
+  const body = createEl('div', { className: 'fiche__body' });
+  const tabBtns = [];
 
-  const containerEl = sectionEl.querySelector('.container') || sectionEl;
-  const existingFilterBar = sectionEl.querySelector('.filter-bar');
-  if (existingFilterBar) {
-    existingFilterBar.remove();
-  }
-
-  const gamesList = [...GAMES_CATALOG];
-  let searchQuery = '';
-  let engineFilter = 'all';
-  let onlyWip = false;
-
-  const featuredBanner = createEl('article', {
-    className: 'vault-card',
-    attrs: { 'aria-label': 'Projet à la une' }
-  });
-  featuredBanner.style.marginBottom = '1.5rem';
-  featuredBanner.style.borderColor = 'var(--border-vermillon)';
-
-  const searchInput = createEl('input', {
-    className: 'form-input',
-    attrs: {
-      type: 'search',
-      placeholder: 'Rechercher un titre, un genre ou une pile technique...',
-      'aria-label': 'Rechercher un jeu dans la vitrine'
+  function showAct(i) {
+    const act = acts[i];
+    tabBtns.forEach((b, k) => {
+      b.classList.toggle('is-active', k === i);
+      b.setAttribute('aria-selected', String(k === i));
+    });
+    clearElement(body);
+    body.appendChild(createEl('h4', { className: 'fiche__heading', text: act.heading || `Acte ${i + 1}` }));
+    body.appendChild(createEl('p', { text: act.copy || '' }));
+    const metrics = Array.isArray(act.metrics) ? act.metrics : [];
+    if (metrics.length) {
+      body.appendChild(createEl('ul', { className: 'fiche__metrics', children: metrics.map((m) =>
+        createEl('li', { className: 'metric', children: [
+          createEl('span', { className: 'metric__label', text: m.label }),
+          createEl('span', { className: 'metric__value', text: m.value })
+        ] })) }));
     }
-  });
+  }
 
-  const engineButtonsWrap = createEl('div', {
-    className: 'filter-bar',
-    attrs: { role: 'group', 'aria-label': 'Filtrer par moteur ou statut' }
+  acts.forEach((act, i) => {
+    const b = createEl('button', { className: 'act-tab', text: `Acte ${['I', 'II', 'III', 'IV'][i] || i + 1}`, attrs: { type: 'button', role: 'tab' } });
+    b.addEventListener('click', () => { playUiTick(); showAct(i); });
+    tabBtns.push(b);
+    tabs.appendChild(b);
   });
+  fiche.append(tabs, body);
+  showAct(0);
+  if (/^https:\/\//i.test(game.repoUrl || '')) {
+    fiche.appendChild(createEl('a', { className: 'fiche__repo', text: 'Voir le dépôt', attrs: { href: game.repoUrl, target: '_blank', rel: 'noopener noreferrer' } }));
+  }
+  return fiche;
+}
 
-  const engineFilters = [
-    { key: 'all', label: 'Tous moteurs' },
-    { key: 'unreal', label: 'Unreal Engine' },
-    { key: 'luau', label: 'Roblox Luau' },
-    { key: 'cpp', label: 'C++ / Qt' },
-    { key: 'arcade', label: 'Arcade C99' },
-    { key: 'webgl', label: 'Three.js WebGL' }
+function buildCard(game, handlers) {
+  const accent = /^#[0-9a-f]{3,8}$/i.test(game.orbitColor || '') ? game.orbitColor : '#FACC15';
+  const card = createEl('article', {
+    className: 'game-card',
+    dataset: { gameId: game.id, filterKey: game.filterKey || '' },
+    attrs: { tabindex: '-1' }
+  });
+  card.style.setProperty('--accent', accent);
+
+  const tags = [
+    game.stack && createEl('li', { className: 'game-card__tag game-card__tag--stack', text: game.stack }),
+    game.filterKey && createEl('li', { className: 'game-card__tag game-card__tag--cat', text: game.filterKey })
   ];
 
-  const engineBtnMap = new Map();
-  for (const item of engineFilters) {
-    const btn = createEl('button', {
-      className: item.key === 'all' ? 'btn btn--filter is-active' : 'btn btn--filter',
-      text: item.label,
-      attrs: { type: 'button' },
-      dataset: { engine: item.key }
+  const inspect = createEl('button', {
+    className: 'btn btn--primary btn--sm',
+    text: 'Inspecter',
+    attrs: { type: 'button', 'aria-label': `Inspecter la fiche de ${game.title}` }
+  });
+  const fiche = buildFiche(game);
+  inspect.setAttribute('aria-expanded', 'false');
+  function setOpen(open) {
+    fiche.hidden = !open;
+    card.classList.toggle('game-card--open', open);
+    inspect.setAttribute('aria-expanded', String(open));
+    inspect.textContent = open ? 'Refermer' : 'Inspecter';
+  }
+  inspect.addEventListener('click', () => { playUiTick(); setOpen(fiche.hidden); });
+  card.__setOpen = setOpen;
+
+  const planet = createEl('button', {
+    className: 'btn btn--secondary btn--sm',
+    text: 'Voir en 3D',
+    attrs: { type: 'button', 'aria-label': `Voir ${game.title} dans l'Univers 3D` }
+  });
+  planet.addEventListener('click', () => { playUiTick(); handlers.onFocusPlanet3D?.(game); });
+
+  card.append(
+    createEl('div', { className: 'game-card__top', children: [
+      createEl('span', { className: 'game-card__code', text: game.code || 'PRJ-??' }),
+      createEl('span', { className: `badge ${STATUS_BADGE[game.status] || ''}`.trim(), text: game.status || 'Projet' })
+    ] }),
+    createEl('div', { className: 'game-card__head', children: [
+      createEl('span', { className: 'game-card__planet', attrs: { 'aria-hidden': 'true' } }),
+      createEl('div', { children: [
+        createEl('h3', { className: 'game-card__title', text: game.title }),
+        createEl('p', { className: 'game-card__genre', text: game.genre || '' })
+      ] })
+    ] }),
+    createEl('p', { className: 'game-card__summary', text: game.tagline || '' }),
+    createEl('ul', { className: 'game-card__tags', children: tags }),
+    createEl('div', { className: 'game-card__actions', children: [inspect, planet] }),
+    fiche
+  );
+  return card;
+}
+
+export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D } = {}) {
+  const grid = document.getElementById('vitrine-grid');
+  const games = [...GAMES_CATALOG];
+  let activeFilter = 'all';
+  const handlers = { onOpenFourActs, onFocusPlanet3D };
+
+  let filterBar = null;
+  if (grid && grid.parentElement) {
+    filterBar = createEl('div', { className: 'showcase-filters', attrs: { role: 'group', 'aria-label': 'Filtrer les projets' } });
+    grid.parentElement.insertBefore(filterBar, grid);
+  }
+
+  function renderFilters() {
+    if (!filterBar) return;
+    clearElement(filterBar);
+    FILTERS.forEach((f) => {
+      const btn = createEl('button', {
+        className: `filter-chip${f.key === activeFilter ? ' is-active' : ''}`,
+        text: f.label,
+        attrs: { type: 'button', 'aria-pressed': f.key === activeFilter },
+        dataset: { filter: f.key }
+      });
+      btn.setAttribute('aria-pressed', String(f.key === activeFilter));
+      btn.addEventListener('click', () => { playUiTick(); activeFilter = f.key; render(); });
+      filterBar.appendChild(btn);
     });
-    btn.addEventListener('click', () => {
-      playUiTick();
-      engineFilter = item.key;
-      for (const [k, b] of engineBtnMap.entries()) {
-        b.classList.toggle('is-active', k === engineFilter);
+  }
+
+  function render() {
+    renderFilters();
+    if (!grid) return;
+    clearElement(grid);
+    games
+      .filter((g) => activeFilter === 'all' || g.filterKey === activeFilter)
+      .forEach((g, i) => {
+        const card = buildCard(g, handlers);
+        card.style.animationDelay = `${Math.min(i * 60, 480)}ms`;
+        grid.appendChild(card);
+      });
+  }
+
+  function removePublishedGame(concept) {
+    const id = concept && concept.id;
+    const i = games.findIndex((g) => g.id === id);
+    if (i >= 0) games.splice(i, 1);
+    const j = GAMES_CATALOG.findIndex((g) => g.id === id);
+    if (j >= 0) GAMES_CATALOG.splice(j, 1);
+    render();
+  }
+
+  function addPublishedGame(concept) {
+    if (!concept || typeof concept !== 'object') return;
+    const id = String(concept.id || `concept-${Date.now()}`);
+    if (games.some((g) => g.id === id)) return;
+    const created = {
+      acts: [],
+      orbitColor: '#EC4899',
+      orbitRadius: 240,
+      orbitSpeed: 0.2,
+      bodyRadius: 12,
+      status: 'En préparation',
+      filterKey: 'prototype',
+      ...concept,
+      id,
+      code: concept.code || `PRJ-${String(games.length + 1).padStart(2, '0')}`,
+      title: String(concept.title || 'Concept sans titre')
+    };
+    games.push(created);
+    // Le catalogue partagé alimente aussi l'Univers 3D (planète au prochain chargement de la scène)
+    if (!GAMES_CATALOG.some((g) => g.id === id)) GAMES_CATALOG.push(created);
+    render();
+  }
+
+  function updateGame(id, patch) {
+    const g = games.find((x) => x.id === id);
+    if (!g || !patch || typeof patch !== 'object') return;
+    EDITABLE.forEach((k) => {
+      if (!(k in patch) || patch[k] === undefined || patch[k] === null) return;
+      if (k === 'acts') {
+        if (Array.isArray(patch.acts)) g.acts = JSON.parse(JSON.stringify(patch.acts));
+      } else {
+        g[k] = String(patch[k]);
       }
-      renderCards();
     });
-    engineBtnMap.set(item.key, btn);
-    engineButtonsWrap.appendChild(btn);
+    render();
   }
 
-  const wipToggleBtn = createEl('button', {
-    className: 'btn btn--filter',
-    text: 'En préparation uniquement',
-    attrs: { type: 'button', 'aria-pressed': 'false' }
-  });
-  wipToggleBtn.addEventListener('click', () => {
-    playUiTick();
-    onlyWip = !onlyWip;
-    wipToggleBtn.classList.toggle('is-active', onlyWip);
-    wipToggleBtn.setAttribute('aria-pressed', String(onlyWip));
-    renderCards();
-  });
-  engineButtonsWrap.appendChild(wipToggleBtn);
+  function getGames() { return games; }
 
-  const controlsBox = createEl('div', {
-    children: [searchInput, engineButtonsWrap]
-  });
-  controlsBox.style.display = 'flex';
-  controlsBox.style.flexDirection = 'column';
-  controlsBox.style.gap = '0.85rem';
-  controlsBox.style.marginBottom = '1.5rem';
-
-  containerEl.insertBefore(featuredBanner, gridEl);
-  containerEl.insertBefore(controlsBox, gridEl);
-
-  function matchesEngine(game, key) {
-    if (key === 'all') return true;
-    const stack = (game.stack || '').toLowerCase();
-    if (key === 'unreal') return stack.includes('unreal');
-    if (key === 'luau') return stack.includes('luau') || stack.includes('roblox');
-    if (key === 'cpp') return stack.includes('c++') || stack.includes('qt');
-    if (key === 'arcade') return stack.includes('arcade') || stack.includes('c99');
-    if (key === 'webgl') return stack.includes('three') || stack.includes('webgl');
-    return true;
-  }
-
-  function renderFeatured() {
-    clearElement(featuredBanner);
-    const heroGame = gamesList[0];
-    if (!heroGame) return;
-
-    const topRow = createEl('div', {
-      className: 'project-card__top',
-      children: [
-        createEl('span', { className: 'badge badge--vermillon', text: `À LA UNE / ${heroGame.code}` }),
-        createEl('span', { className: 'mono-caption', text: `${heroGame.stack} | ${heroGame.status}` })
-      ]
-    });
-
-    const title = createEl('h3', { className: 'section-title', text: heroGame.title });
-    title.style.marginBottom = '0.5rem';
-
-    const copy = createEl('p', { className: 'lead-copy', text: heroGame.tagline });
-    copy.style.marginBottom = '1rem';
-
-    const btnActs = createEl('button', {
-      className: 'btn btn--primary btn--sm',
-      text: 'Inspecter les 4 Actes',
-      attrs: { type: 'button' }
-    });
-    btnActs.addEventListener('click', () => {
-      playUiTick();
-      if (typeof onOpenFourActs === 'function') onOpenFourActs(heroGame);
-    });
-
-    const btnOrbit = createEl('button', {
-      className: 'btn btn--secondary btn--sm',
-      text: 'Rejoindre la planète 3D',
-      attrs: { type: 'button' }
-    });
-    btnOrbit.addEventListener('click', () => {
-      playUiTick();
-      if (typeof onFocusPlanet3D === 'function') onFocusPlanet3D(heroGame);
-    });
-
-    const actions = createEl('div', {
-      className: 'action-row',
-      children: [btnActs, btnOrbit]
-    });
-
-    featuredBanner.appendChild(topRow);
-    featuredBanner.appendChild(title);
-    featuredBanner.appendChild(copy);
-    featuredBanner.appendChild(actions);
-  }
-
-  function renderCards() {
-    clearElement(gridEl);
-    const q = searchQuery.trim().toLowerCase();
-
-    const filtered = gamesList.filter((game) => {
-      if (onlyWip && game.status !== 'En préparation') return false;
-      if (!matchesEngine(game, engineFilter)) return false;
-      if (!q) return true;
-      const hay = `${game.title} ${game.tagline} ${game.stack} ${game.genre} ${game.code}`.toLowerCase();
-      return hay.includes(q);
-    });
-
-    if (filtered.length === 0) {
-      gridEl.appendChild(
-        createEl('p', {
-          className: 'mono-caption',
-          text: 'Aucun projet ne correspond aux filtres actifs.'
-        })
-      );
-      return;
-    }
-
-    for (const game of filtered) {
-      const isWip = game.status === 'En préparation';
-      const statusBadge = createEl('span', {
-        className: isWip ? 'badge badge--vermillon' : 'badge',
-        text: game.status
-      });
-
-      const header = createEl('div', {
-        className: 'project-card__top',
-        children: [
-          createEl('span', { className: 'mono-caption', text: game.code }),
-          statusBadge
-        ]
-      });
-
-      const thumb = createProjectThumbnail(game);
-      const title = createEl('h3', { className: 'project-card__title', text: game.title });
-      const tagline = createEl('p', { className: 'project-card__tagline', text: game.tagline });
-
-      const specs = createEl('div', {
-        className: 'project-card__specs',
-        children: [
-          createEl('div', {
-            children: [
-              createEl('span', { text: 'PILE TECHNIQUE' }),
-              createEl('strong', { text: game.stack })
-            ]
-          }),
-          createEl('div', {
-            children: [
-              createEl('span', { text: 'GENRE' }),
-              createEl('strong', { text: game.genre })
-            ]
-          })
-        ]
-      });
-
-      const btnFourActs = createEl('button', {
-        className: 'btn btn--primary btn--sm',
-        text: '4 Actes',
-        attrs: { type: 'button' }
-      });
-      btnFourActs.addEventListener('click', () => {
-        playUiTick();
-        if (typeof onOpenFourActs === 'function') onOpenFourActs(game);
-      });
-
-      const btnPlanet = createEl('button', {
-        className: 'btn btn--secondary btn--sm',
-        text: 'Planète 3D',
-        attrs: { type: 'button' }
-      });
-      btnPlanet.addEventListener('click', () => {
-        playUiTick();
-        if (typeof onFocusPlanet3D === 'function') onFocusPlanet3D(game);
-      });
-
-      const actionChildren = [btnFourActs, btnPlanet];
-
-      if (isValidHttpsUrl(game.repoUrl)) {
-        const ghLink = createEl('a', {
-          className: 'btn btn--utility btn--sm',
-          text: 'GitHub',
-          attrs: {
-            href: game.repoUrl,
-            target: '_blank',
-            rel: 'noopener noreferrer'
-          }
-        });
-        ghLink.style.textDecoration = 'none';
-        actionChildren.push(ghLink);
-      }
-
-      const footerActions = createEl('div', {
-        className: 'action-row',
-        children: actionChildren
-      });
-
-      const topBlock = createEl('div', {
-        children: [header, thumb, title, tagline, specs]
-      });
-
-      const card = createEl('article', {
-        className: 'project-card',
-        children: [topBlock, footerActions]
-      });
-
-      gridEl.appendChild(card);
+  function openGame(game) {
+    if (!game) return;
+    activeFilter = 'all';
+    render();
+    const card = grid && grid.querySelector(`[data-game-id="${CSS.escape(String(game.id))}"]`);
+    if (card) {
+      card.__setOpen?.(true);
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
 
-  searchInput.addEventListener('input', (e) => {
-    searchQuery = e.target.value || '';
-    renderCards();
-  });
-
-  renderFeatured();
-  renderCards();
-
-  return {
-    addPublishedGame(newGame) {
-      if (!newGame || !newGame.title) return;
-      const formatted = {
-        id: newGame.id || `pub-${Date.now()}`,
-        code: newGame.code || `PRJ-0${gamesList.length + 1}`,
-        title: newGame.title,
-        status: newGame.status || 'En préparation',
-        filterKey: 'prototype',
-        stack: newGame.stack || 'Prototype Atelier / Web',
-        genre: newGame.pillar || 'Concept issu du Coffre',
-        orbitColor: '#E6482E',
-        orbitRadius: 420,
-        orbitSpeed: 0.14,
-        bodyRadius: 12,
-        tagline: newGame.pitch || 'Nouveau chantier publié depuis le coffre interne.',
-        repoUrl: 'https://github.com/orbital-project',
-        acts: [
-          {
-            heading: 'Acte I : Genèse depuis le Coffre',
-            copy: newGame.pitch || 'Concept validé lors d’une session de tirage interne.',
-            metrics: [
-              { label: 'Origine', value: 'Coffre Studio' },
-              { label: 'Pilier', value: newGame.pillar || 'Systémique' },
-              { label: 'Statut', value: 'En préparation' }
-            ],
-            wipCode: null
-          },
-          {
-            heading: 'Acte II : Prototype mécanique',
-            copy: 'Architecture initiale en cours de validation sur banc d’essai.',
-            metrics: [
-              { label: 'Cadence', value: '60 FPS' },
-              { label: 'Itération', value: 'Sprint 01' },
-              { label: 'Dépendances', value: 'Zéro externe' }
-            ],
-            wipCode: null
-          },
-          {
-            heading: 'Acte III : Banc de code actif',
-            copy: 'Développement en direct de la boucle principale du prototype.',
-            metrics: [
-              { label: 'Branche', value: 'wip/prototype-01' },
-              { label: 'Tests', value: 'En cours' },
-              { label: 'Cible', value: '2026' }
-            ],
-            wipCode: `// Prototype ${newGame.title}\nexport function tickConcept(dt) {\n  return Math.min(0.05, dt);\n}`
-          },
-          {
-            heading: 'Acte IV : Feuille de route',
-            copy: 'Préparation de la première version jouable interne.',
-            metrics: [
-              { label: 'Jalon', value: 'Vertical Slice' },
-              { label: 'Licence', value: 'Propriétaire' },
-              { label: 'Visibilité', value: 'Vitrine publique' }
-            ],
-            wipCode: null
-          }
-        ]
-      };
-      gamesList.unshift(formatted);
-      renderFeatured();
-      renderCards();
-    },
-    refresh() {
-      renderFeatured();
-      renderCards();
-    }
-  };
+  render();
+  return { addPublishedGame, removePublishedGame, updateGame, getGames, render, openGame };
 }

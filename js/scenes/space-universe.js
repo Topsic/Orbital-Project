@@ -189,7 +189,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
 
   // Bande lumineuse cyan sur le rebord du tableau de bord
   const deskTrim = new THREE.Mesh(
-    new THREE.BoxGeometry(17.0, 0.22, 0.25),
+    new THREE.BoxGeometry(17.0, 0.08, 0.12),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
   );
   deskTrim.position.set(0, -2.28, 2.75);
@@ -244,6 +244,248 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
 
   const topBeam = addToonMesh(bridgeGroup, new THREE.BoxGeometry(17.5, 0.9, 1.1), 0x0f172a, 1.04);
   topBeam.position.set(0, 5.5, 6.5);
+
+  // ---------------------------------------------------------------
+  // Grand vaisseau amiral : cabine panoramique (intérieur) + coque géante (extérieur)
+  // Repère local : x droite, y haut, z vers l'avant ; origine = bridgeGroup (0, 95, -430)
+  // ---------------------------------------------------------------
+  const shipGroup = new THREE.Group();
+  shipGroup.position.copy(bridgeGroup.position);
+  scene.add(shipGroup);
+  const shipAnim = { blink: [], flames: [], robot: null, antenna: [] };
+
+  function solid(parent, w, h, d, x, y, z, color, { outline = 0, basic = false, double = false } = {}) {
+    const geo = new THREE.BoxGeometry(w, h, d);
+    let mesh;
+    if (outline) {
+      mesh = addToonMesh(parent, geo, color, outline);
+    } else {
+      const mat = basic
+        ? new THREE.MeshBasicMaterial({ color })
+        : new THREE.MeshToonMaterial({ color, gradientMap, side: double ? THREE.DoubleSide : THREE.FrontSide });
+      mesh = new THREE.Mesh(geo, mat);
+      parent.add(mesh);
+    }
+    mesh.position.set(x, y, z);
+    return mesh;
+  }
+
+  // --- Intérieur de la cabine (visible seulement depuis le pont) ---
+  const WALL = 0x312e81;
+  const WALL_LIGHT = 0x4338ca;
+  solid(bridgeGroup, 26, 0.6, 24, 0, -6.8, -5.1, 0x1e1b4b, { double: true });
+  solid(bridgeGroup, 5, 0.1, 22, 0, -6.45, -5.1, 0x38bdf8, { basic: true });
+  solid(bridgeGroup, 26, 0.6, 24, 0, 8.7, -5.1, 0x3730a3, { double: true });
+  [-6, 6].forEach((lx) => solid(bridgeGroup, 1.2, 0.12, 18, lx, 8.3, -6, 0xe0f2fe, { basic: true }));
+
+  // Cloison avant (autour de la verrière) et montants latéraux
+  solid(bridgeGroup, 5.4, 16, 0.8, -10.3, 1, 6.9, WALL, { double: true });
+  solid(bridgeGroup, 5.4, 16, 0.8, 10.3, 1, 6.9, WALL, { double: true });
+  solid(bridgeGroup, 15.2, 2.4, 0.8, 0, 7.6, 6.9, WALL, { double: true });
+  solid(bridgeGroup, 15.2, 2.2, 0.8, 0, -5.6, 6.9, WALL_LIGHT, { double: true });
+
+  // Parois latérales avec grandes baies vitrées
+  [-1, 1].forEach((s) => {
+    solid(bridgeGroup, 0.6, 2.6, 24, s * 13, -5.5, -5.1, WALL, { double: true });
+    solid(bridgeGroup, 0.6, 2.2, 24, s * 13, 7.6, -5.1, WALL, { double: true });
+    [-13, -5, 3].forEach((pz) => solid(bridgeGroup, 0.9, 11, 0.9, s * 13, 1.4, pz, 0x0f172a, { outline: 1.05 }));
+    // Pupitre latéral et petits voyants
+    solid(bridgeGroup, 2.6, 1.8, 18, s * 11.5, -5.6, -6, 0x1e1b4b, { outline: 1.04 });
+    for (let i = 0; i < 6; i += 1) {
+      const led = solid(bridgeGroup, 0.5, 0.18, 0.5, s * 11.5, -4.6, -13 + i * 2.6, i % 2 ? 0xec4899 : 0x38bdf8, { basic: true });
+      shipAnim.blink.push({ mesh: led, phase: i * 0.9 + (s > 0 ? 1.3 : 0) });
+    }
+  });
+
+  // Cloison arrière : porte, bandeau et écrans
+  solid(bridgeGroup, 26, 16, 0.6, 0, 1, -17.3, WALL, { double: true });
+  solid(bridgeGroup, 8, 12, 0.2, 0, -0.8, -16.9, 0x38bdf8, { basic: true });
+  solid(bridgeGroup, 7, 11, 0.3, 0, -1.2, -16.7, 0x0f172a, { outline: 1.02 });
+  solid(bridgeGroup, 0.5, 0.5, 0.3, 2.2, -1.2, -16.4, 0xef4444, { outline: 1.2 });
+  const bannerCanvas = document.createElement('canvas');
+  bannerCanvas.width = 1024;
+  bannerCanvas.height = 200;
+  const bctx = bannerCanvas.getContext('2d');
+  bctx.fillStyle = '#0f172a';
+  bctx.fillRect(0, 0, 1024, 200);
+  bctx.lineWidth = 12;
+  bctx.strokeStyle = '#38bdf8';
+  bctx.strokeRect(10, 10, 1004, 180);
+  bctx.font = '900 118px Bangers, Impact, sans-serif';
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.lineWidth = 14;
+  bctx.strokeStyle = '#8b5cf6';
+  bctx.strokeText('ORBITAL PROJECT', 512, 108);
+  bctx.fillStyle = '#7dd3fc';
+  bctx.fillText('ORBITAL PROJECT', 512, 108);
+  const bannerTex = new THREE.CanvasTexture(bannerCanvas);
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.7), new THREE.MeshBasicMaterial({ map: bannerTex }));
+  banner.position.set(0, 6.1, -16.9);
+  bridgeGroup.add(banner);
+  [-9, 9].forEach((sx, i) => {
+    solid(bridgeGroup, 4.2, 3.4, 0.3, sx, 2.4, -16.9, 0x0f172a, { outline: 1.04 });
+    const scr = solid(bridgeGroup, 3.6, 2.8, 0.1, sx, 2.4, -16.7, i ? 0xec4899 : 0x38bdf8, { basic: true });
+    shipAnim.blink.push({ mesh: scr, phase: i * 1.7, soft: true });
+  });
+
+  // Sièges d'équipage
+  [-6.5, 6.5].forEach((sx) => {
+    solid(bridgeGroup, 3.2, 1, 3.2, sx, -4.6, -9.5, 0xec4899, { outline: 1.06 });
+    solid(bridgeGroup, 3.2, 4, 0.9, sx, -2.2, -11.2, 0xec4899, { outline: 1.06 });
+    solid(bridgeGroup, 0.6, 3.6, 0.6, sx, -6.2, -9.5, 0x0f172a, { outline: 1.1 });
+  });
+
+  // Robot de bord (mascotte) qui se dandine entre les sièges
+  const robot = new THREE.Group();
+  robot.position.set(0, -4.6, -12.2);
+  bridgeGroup.add(robot);
+  const rBody = addToonMesh(robot, new THREE.CylinderGeometry(1.5, 1.8, 3.2, 20), 0xffffff, 1.07);
+  rBody.position.y = 1.6;
+  const rBelly = new THREE.Mesh(new THREE.CircleGeometry(0.7, 18), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+  rBelly.position.set(0, 1.6, 1.62);
+  robot.add(rBelly);
+  const rHead = addToonMesh(robot, new THREE.SphereGeometry(1.5, 20, 16), 0x38bdf8, 1.07);
+  rHead.position.y = 4.4;
+  [-0.55, 0.55].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(ex, 4.7, 1.2);
+    robot.add(eye);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: 0x04050a }));
+    pupil.position.set(ex, 4.7, 1.58);
+    robot.add(pupil);
+  });
+  const rAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.2, 8), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+  rAnt.position.y = 6.3;
+  robot.add(rAnt);
+  const rBall = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  rBall.position.y = 7;
+  robot.add(rBall);
+  shipAnim.robot = robot;
+  shipAnim.blink.push({ mesh: rBall, phase: 0 });
+
+  // --- Coque extérieure géante (toujours visible, y compris depuis le chasseur) ---
+  const HULL_Y = -38;
+  // Tour de la passerelle (faces avant uniquement : invisible depuis l'intérieur)
+  solid(shipGroup, 27, 17, 25, 0, 1.2, -4.6, 0x4338ca, { outline: 0 });
+  solid(shipGroup, 26, 2, 24, 0, 10.6, -4.6, 0x8b5cf6, { outline: 0 });
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 10), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+  glass.position.set(0, 1, 7.95);
+  shipGroup.add(glass);
+  solid(shipGroup, 14, 12, 18, 0, -19, -2, 0x1e1b4b, { outline: 1.03 });
+  // Antennes sur le toit de la tour
+  [[-8, 'r'], [8, 'b']].forEach(([ax, c]) => {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 9, 8), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+    mast.position.set(ax, 16.1, -6);
+    shipGroup.add(mast);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 10), new THREE.MeshBasicMaterial({ color: c === 'r' ? 0xef4444 : 0x38bdf8 }));
+    bulb.position.set(ax, 20.9, -6);
+    shipGroup.add(bulb);
+    shipAnim.blink.push({ mesh: bulb, phase: ax });
+  });
+
+  // Fuselage principal
+  const hull = addToonMesh(shipGroup, new THREE.BoxGeometry(66, 16, 170), 0xf8fafc, 1.025);
+  hull.position.set(0, HULL_Y, -12);
+  solid(shipGroup, 68, 3.2, 172, 0, HULL_Y - 1, -12, 0x8b5cf6, { outline: 0 });
+  solid(shipGroup, 66.4, 1.6, 150, 0, HULL_Y + 3.6, -12, 0xef4444, { outline: 0 });
+  solid(shipGroup, 60, 0.4, 150, 0, HULL_Y + 8.1, -12, 0x38bdf8, { outline: 0 });
+  // Hublots lumineux sur les flancs
+  [-1, 1].forEach((s) => {
+    for (let i = 0; i < 12; i += 1) {
+      const w = new THREE.Mesh(new THREE.CircleGeometry(1.4, 14), new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xfacc15 : 0x7dd3fc, side: THREE.DoubleSide }));
+      w.rotation.y = Math.PI / 2;
+      w.position.set(s * 33.2, HULL_Y + 5.5, -80 + i * 12.5);
+      shipGroup.add(w);
+      shipAnim.blink.push({ mesh: w, phase: i * 0.7 + s, soft: true });
+    }
+  });
+  // Nez arrondi
+  const nose = addToonMesh(shipGroup, new THREE.SphereGeometry(33, 24, 16), 0xf8fafc, 1.03);
+  nose.scale.set(1, 0.24, 1.25);
+  nose.position.set(0, HULL_Y, 72);
+  const noseCap = addToonMesh(shipGroup, new THREE.SphereGeometry(10, 16, 12), 0xef4444, 1.08);
+  noseCap.scale.set(1, 0.4, 1);
+  noseCap.position.set(0, HULL_Y, 111);
+  // Deux bras avant avec canons (le chasseur décolle entre les deux)
+  [-1, 1].forEach((s) => {
+    const arm = addToonMesh(shipGroup, new THREE.BoxGeometry(12, 9, 118), 0x38bdf8, 1.04);
+    arm.position.set(s * 25, -20, 70);
+    solid(shipGroup, 12.4, 1.6, 100, s * 25, -15.4, 66, 0xf8fafc, { outline: 0 });
+    solid(shipGroup, 10, 9, 14, s * 25, -29, 28, 0x1e1b4b, { outline: 1.05 });
+    const barrel = addToonMesh(shipGroup, new THREE.CylinderGeometry(2.1, 2.5, 34, 16), 0x0f172a, 1.1);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(s * 25, -20, 146);
+    const muzzle = addToonMesh(shipGroup, new THREE.CylinderGeometry(2.8, 2.8, 3, 16), 0xef4444, 1.1);
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.set(s * 25, -20, 164);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), new THREE.MeshBasicMaterial({ color: s < 0 ? 0xef4444 : 0x4ade80 }));
+    tip.position.set(s * 25, -14, 126);
+    shipGroup.add(tip);
+    shipAnim.blink.push({ mesh: tip, phase: s * 2 });
+    // Tourelles sur le fuselage
+    [-40, 15].forEach((tz) => {
+      const dome = addToonMesh(shipGroup, new THREE.SphereGeometry(4.2, 16, 12), 0x8b5cf6, 1.1);
+      dome.scale.set(1, 0.8, 1);
+      dome.position.set(s * 20, HULL_Y + 8.4, tz);
+      const gun = addToonMesh(shipGroup, new THREE.CylinderGeometry(0.7, 0.7, 8, 10), 0xfacc15, 1.12);
+      gun.rotation.x = Math.PI / 2;
+      gun.position.set(s * 20, HULL_Y + 9.6, tz + 6);
+    });
+  });
+  // Ailes en flèche, nacelles et feux de position
+  [-1, 1].forEach((s) => {
+    const wing = addToonMesh(shipGroup, new THREE.BoxGeometry(96, 2.6, 54), s < 0 ? 0xec4899 : 0x8b5cf6, 1.03);
+    wing.position.set(s * 76, HULL_Y + 5.4, -42);
+    wing.rotation.y = s * 0.5;
+    const stripeW = solid(shipGroup, 90, 0.3, 10, s * 78, HULL_Y + 6.9, -46, 0xfacc15, { basic: true });
+    stripeW.rotation.y = s * 0.5;
+    const fin = addToonMesh(shipGroup, new THREE.BoxGeometry(2, 20, 22), 0x38bdf8, 1.06);
+    fin.position.set(s * 116, HULL_Y + 15, -72);
+    fin.rotation.z = s * -0.2;
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 12), new THREE.MeshBasicMaterial({ color: s < 0 ? 0xef4444 : 0x4ade80 }));
+    lamp.position.set(s * 121, HULL_Y + 5.4, -66);
+    shipGroup.add(lamp);
+    shipAnim.blink.push({ mesh: lamp, phase: s });
+    const pod = addToonMesh(shipGroup, new THREE.CylinderGeometry(5, 5.8, 34, 18), 0xf8fafc, 1.07);
+    pod.rotation.x = Math.PI / 2;
+    pod.position.set(s * 70, HULL_Y + 1, -60);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(4.4, 18, 14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    flame.rotation.x = -Math.PI / 2;
+    flame.position.set(s * 70, HULL_Y + 1, -86);
+    shipGroup.add(flame);
+    shipAnim.flames.push(flame);
+  });
+  // Moteurs principaux à l'arrière
+  [-18, 0, 18].forEach((ex) => {
+    const eng = addToonMesh(shipGroup, new THREE.CylinderGeometry(7, 8.2, 14, 20), 0x1e1b4b, 1.07);
+    eng.rotation.x = Math.PI / 2;
+    eng.position.set(ex, HULL_Y, -102);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(6.4, 30, 16), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    fl.rotation.x = -Math.PI / 2;
+    fl.position.set(ex, HULL_Y, -124);
+    shipGroup.add(fl);
+    shipAnim.flames.push(fl);
+  });
+
+  function animateShip(t) {
+    shipAnim.blink.forEach((b) => {
+      if (!b.base) b.base = b.mesh.material.color.clone();
+      if (b.soft) {
+        b.mesh.material.color.copy(b.base).multiplyScalar(0.6 + 0.4 * Math.sin(t * 2.2 + b.phase));
+      } else {
+        const on = Math.sin(t * 4 + b.phase) > 0.2;
+        b.mesh.scale.setScalar(on ? 1.15 : 0.75);
+      }
+    });
+    shipAnim.flames.forEach((f, i) => {
+      f.scale.set(1, 0.85 + 0.25 * Math.sin(t * 13 + i), 1);
+    });
+    if (shipAnim.robot) {
+      shipAnim.robot.rotation.z = Math.sin(t * 2.4) * 0.12;
+      shipAnim.robot.position.y = -4.6 + Math.abs(Math.sin(t * 2.4)) * 0.5;
+    }
+  }
 
   // Mini-vaisseau cartoon détaillé (fusée rétro Looney Tunes avec ailes, hublot, nez violet et flamme)
   const fighterGroup = new THREE.Group();
@@ -309,7 +551,18 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     bank: 0
   };
 
-  const bridgeLook = { yaw: 0, pitch: -0.05 };
+  // Vue de départ : le tableau de bord (jauges, radar, manettes, gros bouton rouge) est bien visible
+  const BRIDGE_PITCH_DEFAULT = -0.66;
+  const BRIDGE_CAM_Y = 98.6; // point de vue plus haut : on domine le tableau de bord
+  const bridgeLook = { yaw: 0, pitch: BRIDGE_PITCH_DEFAULT };
+  // Orientation de vol du chasseur : cap (yaw) et inclinaison du nez (pitch)
+  const flight = { yaw: 0, pitch: 0 };
+  // Cap visé par la souris / le clavier : le vaisseau le rejoint en douceur
+  const aim = { yaw: 0, pitch: 0 };
+  const camLook = new THREE.Vector3();
+  let camLookReady = false;
+  // Pilote automatique : { planet, phase: 'travel' | 'docked', offset }
+  let autopilot = null;
   const fighterCamLook = { yawOffset: 0, pitchOffset: 0 };
 
   let selectedGame = GAMES_CATALOG[0] || null;
@@ -394,6 +647,178 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     setCameraLock(!cameraLocked);
   }
 
+
+  // ---------- Interface : destinations, étiquettes de planètes, carte d'arrivée ----------
+  const stageEl = canvas.parentElement;
+
+  const destPanel = createEl('div', { className: 'hud-destinations', attrs: { role: 'group', 'aria-label': 'Destinations des projets' } });
+  destPanel.appendChild(createEl('span', { className: 'hud-destinations__title', text: 'Destinations' }));
+
+  const arrivalCard = createEl('div', { className: 'hud-arrival', attrs: { hidden: true, role: 'status' } });
+  const arrivalTitle = createEl('h3', { className: 'hud-arrival__title' });
+  const arrivalText = createEl('p', { className: 'hud-arrival__text' });
+  const arrivalInspect = createEl('button', { className: 'btn btn--primary btn--sm', text: 'Voir la fiche', attrs: { type: 'button' } });
+  const arrivalLeave = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Repartir', attrs: { type: 'button' } });
+  arrivalCard.append(arrivalTitle, arrivalText, createEl('div', { className: 'hud-arrival__actions', children: [arrivalInspect, arrivalLeave] }));
+
+  const helpEl = createEl('p', {
+    className: 'hud-help',
+    text: 'Lock (R) : visée libre, nez haut/bas inclus · Z/S avancer · Q/D tourner · Espace/C monter/descendre · clic sur une planète : pilote auto'
+  });
+
+  const labelLayer = createEl('div', { className: 'planet-labels', attrs: { 'aria-hidden': 'false' } });
+  const destButtons = new Map();
+  const labelEls = new Map();
+
+  arrivalInspect.addEventListener('click', () => {
+    playUiTick();
+    if (autopilot && typeof onInspectGame === 'function') onInspectGame(autopilot.planet.game);
+  });
+  arrivalLeave.addEventListener('click', () => { playUiTick(); cancelAutopilot(); });
+
+  function travelTo(planet) {
+    if (!planet) return;
+    playUiTick();
+    selectedGame = planet.game;
+    autopilot = { planet, phase: 'travel', offset: null };
+    if (immersionMode === 'bridge') startFighterLaunch();
+    refreshTravelUi();
+  }
+
+  function cancelAutopilot() {
+    if (!autopilot) return;
+    autopilot = null;
+    refreshTravelUi();
+  }
+
+  function refreshTravelUi() {
+    arrivalCard.hidden = !(autopilot && autopilot.phase === 'docked');
+    if (!arrivalCard.hidden) {
+      arrivalTitle.textContent = autopilot.planet.game.title;
+      arrivalText.textContent = `${autopilot.planet.game.code} · ${autopilot.planet.game.tagline || ''}`;
+    }
+    destButtons.forEach((btn, game) => {
+      const active = Boolean(autopilot && autopilot.planet.game === game);
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    labelEls.forEach((el, game) => {
+      el.classList.toggle('is-target', Boolean(autopilot && autopilot.planet.game === game));
+    });
+    syncHud();
+  }
+
+  planets.forEach((p) => {
+    const btn = createEl('button', {
+      className: 'hud-destinations__btn',
+      attrs: { type: 'button', 'aria-label': `Aller vers ${p.game.title}` },
+      children: [
+        createEl('span', { className: 'hud-destinations__dot' }),
+        createEl('span', { className: 'hud-destinations__name', text: p.game.title })
+      ]
+    });
+    btn.firstChild.style.background = '#' + p.mesh.material.color.getHexString();
+    btn.addEventListener('click', () => travelTo(p));
+    destPanel.appendChild(btn);
+    destButtons.set(p.game, btn);
+
+    const label = createEl('button', {
+      className: 'planet-label',
+      attrs: { type: 'button', 'aria-label': `Aller vers ${p.game.title}` },
+      children: [
+        createEl('span', { className: 'planet-label__code', text: p.game.code || '' }),
+        createEl('span', { className: 'planet-label__name', text: p.game.title }),
+        createEl('span', { className: 'planet-label__arrow', attrs: { 'aria-hidden': 'true' } })
+      ]
+    });
+    p.arrowEl = label.querySelector('.planet-label__arrow');
+    label.style.setProperty('--planet', '#' + p.mesh.material.color.getHexString());
+    label.addEventListener('click', () => travelTo(p));
+    labelLayer.appendChild(label);
+    labelEls.set(p.game, label);
+    p.labelEl = label;
+  });
+
+  if (stageEl) stageEl.append(labelLayer, destPanel, arrivalCard, helpEl);
+
+  const _labelVec = new THREE.Vector3();
+  function updateLabels() {
+    if (!stageEl) return;
+    const w = stageEl.clientWidth;
+    const h = stageEl.clientHeight;
+    const marginX = 120;
+    const topMargin = 110;
+    const bottomMargin = 150;
+    for (const p of planets) {
+      _labelVec.copy(p.mesh.position);
+      _labelVec.y += p.bodyRadius * 1.9 + 6;
+      const dist = camera.position.distanceTo(_labelVec);
+      _labelVec.project(camera);
+      let sx = ((_labelVec.x + 1) / 2) * w;
+      let sy = ((1 - _labelVec.y) / 2) * h;
+      const behind = _labelVec.z > 1;
+      if (behind) { sx = w - sx; sy = h - sy; }
+      const inside = !behind && sx > marginX && sx < w - marginX && sy > topMargin && sy < h - bottomMargin;
+      let arrow = '';
+      if (!inside) {
+        if (sx <= marginX) arrow = '◀';
+        else if (sx >= w - marginX) arrow = '▶';
+        else if (sy <= topMargin) arrow = '▲';
+        else arrow = '▼';
+        sx = Math.max(marginX, Math.min(w - marginX, sx));
+        sy = Math.max(topMargin, Math.min(h - bottomMargin, sy));
+      }
+      p.labelEl.classList.toggle('is-offscreen', !inside);
+      if (p.arrowEl) p.arrowEl.textContent = inside ? '' : arrow;
+      const scale = inside ? Math.max(0.75, Math.min(1.1, 330 / dist + 0.4)) : 0.9;
+      p.labelEl.style.zIndex = String(Math.max(1, 1000 - Math.round(dist)));
+      p.labelEl.style.transform = `translate(-50%, ${inside ? '-100%' : '-50%'}) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${scale.toFixed(2)})`;
+    }
+  }
+
+  const _apTarget = new THREE.Vector3();
+  const _apDir = new THREE.Vector3();
+  function wrapAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  // Pilote automatique : voyage puis mise en orbite stable autour de la planète
+  function updateAutopilot(dt) {
+    const p = autopilot.planet;
+    const stopDist = p.bodyRadius * 3.2 + 26;
+    _apDir.subVectors(p.mesh.position, shipState.pos);
+    const dist = _apDir.length();
+
+    if (autopilot.phase === 'travel') {
+      _apDir.normalize();
+      const desiredYaw = Math.atan2(_apDir.x, _apDir.z);
+      const desiredPitch = Math.asin(Math.max(-1, Math.min(1, _apDir.y)));
+      flight.yaw += wrapAngle(desiredYaw - flight.yaw) * Math.min(1, 6 * dt);
+      flight.pitch += (desiredPitch - flight.pitch) * Math.min(1, 6 * dt);
+      const speed = Math.min(190, Math.max(20, (dist - stopDist) * 1.4));
+      shipState.vel.lerp(_apDir.multiplyScalar(speed), Math.min(1, 3 * dt));
+      if (dist <= stopDist + 6) {
+        autopilot.phase = 'docked';
+        autopilot.offset = new THREE.Vector3().subVectors(shipState.pos, p.mesh.position);
+        autopilot.offset.setLength(stopDist);
+        shipState.vel.set(0, 0, 0);
+        refreshTravelUi();
+      }
+      return true;
+    }
+
+    // Orbite : on suit la planète en mouvement et on la garde face au nez
+    _apTarget.copy(p.mesh.position).add(autopilot.offset);
+    shipState.pos.lerp(_apTarget, Math.min(1, 4 * dt));
+    shipState.vel.set(0, 0, 0);
+    _apDir.subVectors(p.mesh.position, shipState.pos).normalize();
+    flight.yaw += wrapAngle(Math.atan2(_apDir.x, _apDir.z) - flight.yaw) * Math.min(1, 5 * dt);
+    flight.pitch += (Math.asin(Math.max(-1, Math.min(1, _apDir.y))) - flight.pitch) * Math.min(1, 5 * dt);
+    return true;
+  }
+
   function startFighterLaunch() {
     if (immersionMode !== 'bridge') return;
     immersionMode = 'launching';
@@ -409,6 +834,12 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   }
 
   function returnToBridge() {
+    cancelAutopilot();
+    flight.yaw = 0;
+    flight.pitch = 0;
+    aim.yaw = 0;
+    aim.pitch = 0;
+    camLookReady = false;
     immersionMode = 'bridge';
     bridgeGroup.visible = true;
     fighterGroup.visible = false;
@@ -431,6 +862,10 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
         sectorEl.textContent = 'PASSERELLE AMIRALE';
       } else if (immersionMode === 'launching') {
         sectorEl.textContent = 'DÉCOLLAGE';
+      } else if (autopilot && autopilot.phase === 'docked') {
+        sectorEl.textContent = `EN ORBITE : ${autopilot.planet.game.title.toUpperCase()}`;
+      } else if (autopilot) {
+        sectorEl.textContent = `PILOTE AUTO → ${autopilot.planet.game.title.toUpperCase()}`;
       } else {
         sectorEl.textContent = 'FUSÉE EN ORBITE';
       }
@@ -465,6 +900,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     stationRing1.rotation.z += 0.3 * dt;
     stationRing2.rotation.x -= 0.22 * dt;
     radarSweep.rotation.y += 2.6 * dt;
+    animateShip(timeSec);
 
     for (let i = 0; i < asteroidCount; i += 1) {
       const a = asteroidData[i];
@@ -488,11 +924,11 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     }
 
     if (immersionMode === 'bridge') {
-      camera.position.set(0, 95.6, -429.2);
+      camera.position.set(0, BRIDGE_CAM_Y, -431.4);
       const lookTarget = new THREE.Vector3(
         Math.sin(bridgeLook.yaw) * 40,
-        95.6 + Math.sin(bridgeLook.pitch) * 40,
-        -429.2 + Math.cos(bridgeLook.yaw) * 40
+        BRIDGE_CAM_Y + Math.sin(bridgeLook.pitch) * 40,
+        -431.4 + Math.cos(bridgeLook.yaw) * 40
       );
       camera.lookAt(lookTarget);
       syncHud();
@@ -510,10 +946,16 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
       // Caméra en hauteur au-dessus et en arrière : la fusée apparaît dans la moitié basse de l'écran
       camera.position.set(shipState.pos.x, shipState.pos.y + 34, shipState.pos.z - 46);
       camera.lookAt(shipState.pos.x, shipState.pos.y - 6, shipState.pos.z + 36);
+      camLook.set(shipState.pos.x, shipState.pos.y - 6, shipState.pos.z + 36);
+      camLookReady = true;
 
       if (t >= 1) {
         immersionMode = 'fighter';
-        shipState.vel.set(0, 0, 75);
+        shipState.vel.set(0, 0, autopilot ? 40 : 75);
+        flight.yaw = 0;
+        flight.pitch = 0;
+        aim.yaw = 0;
+        aim.pitch = 0;
         if (modeSwitchBtn) {
           modeSwitchBtn.textContent = 'Vaisseau amiral';
           modeSwitchBtn.disabled = false;
@@ -523,80 +965,81 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
       return;
     }
 
-    // Déplacements ZQSD dans la direction de la caméra + Espace pour monter (et C/Shift pour descendre)
+    // ---- Pilotage simplifié : le nez du vaisseau va là où l'on vise ----
     let forwardInput = 0;
-    let strafeInput = 0;
+    let turnInput = 0;
     let verticalInput = touchInput.vertical;
 
     if (keys.has('KeyW') || keys.has('ArrowUp')) forwardInput += 1;
     if (keys.has('KeyS') || keys.has('ArrowDown')) forwardInput -= 1;
-    if (keys.has('KeyD') || keys.has('ArrowRight')) strafeInput += 1;
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) strafeInput -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) turnInput -= 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) turnInput += 1;
     if (keys.has('Space')) verticalInput += 1;
     if (keys.has('KeyC') || keys.has('ShiftLeft') || keys.has('ShiftRight')) verticalInput -= 1;
 
-    camera.getWorldDirection(_camForward);
-    _camRight.crossVectors(_camForward, camera.up).normalize();
+    const manual = forwardInput !== 0 || turnInput !== 0 || verticalInput !== 0;
+    if (manual && autopilot) cancelAutopilot();
 
-    _moveDir.set(0, 0, 0);
-    _moveDir.addScaledVector(_camForward, forwardInput);
-    _moveDir.addScaledVector(_camRight, strafeInput);
-    _moveDir.y += verticalInput;
-
-    const hasThrust = _moveDir.lengthSq() > 0.0001;
-    if (hasThrust) {
-      _moveDir.normalize();
-      shipState.vel.addScaledVector(_moveDir, 275 * dt);
-
-      // Oriente le nez du vaisseau vers la direction de déplacement horizontale
-      const horizLen = Math.hypot(_moveDir.x, _moveDir.z);
-      if (horizLen > 0.05) {
-        const desiredYaw = Math.atan2(_moveDir.x, _moveDir.z);
-        let diff = desiredYaw - shipState.yaw;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        shipState.yaw += diff * Math.min(1, 9 * dt);
+    let hasThrust = false;
+    if (autopilot) {
+      updateAutopilot(dt);
+      hasThrust = autopilot.phase === 'travel';
+      aim.yaw = flight.yaw;
+      aim.pitch = flight.pitch;
+    } else {
+      aim.yaw += turnInput * 1.5 * dt;
+      // Le vaisseau rejoint le cap visé avec une courbe douce (pas de coups secs)
+      const follow = 1 - Math.exp(-dt * 6);
+      flight.yaw += wrapAngle(aim.yaw - flight.yaw) * follow;
+      flight.pitch += (aim.pitch - flight.pitch) * follow;
+      const cp = Math.cos(flight.pitch);
+      _camForward.set(Math.sin(flight.yaw) * cp, Math.sin(flight.pitch), Math.cos(flight.yaw) * cp);
+      _moveDir.set(0, 0, 0);
+      _moveDir.addScaledVector(_camForward, forwardInput);
+      _moveDir.y += verticalInput;
+      hasThrust = _moveDir.lengthSq() > 0.0001;
+      if (hasThrust) {
+        _moveDir.normalize();
+        shipState.vel.addScaledVector(_moveDir, 300 * dt);
+        const now = performance.now();
+        if (now - lastThrusterSound > 340) {
+          lastThrusterSound = now;
+          playThrusterPulse(0.2);
+        }
       }
-
-      const now = performance.now();
-      if (now - lastThrusterSound > 340) {
-        lastThrusterSound = now;
-        playThrusterPulse(0.2);
-      }
+      shipState.vel.multiplyScalar(Math.pow(0.1, dt));
+      shipState.pos.addScaledVector(shipState.vel, dt);
     }
+    if (autopilot && autopilot.phase === 'travel') shipState.pos.addScaledVector(shipState.vel, dt);
 
-    shipState.vel.multiplyScalar(Math.pow(0.14, dt));
-    shipState.pos.addScaledVector(shipState.vel, dt);
-
-    shipState.bank += (-strafeInput * 0.35 - shipState.bank) * 0.14;
-    shipState.pitchVis += (verticalInput * 0.28 - shipState.pitchVis) * 0.14;
+    shipState.bank += (turnInput * 0.4 - shipState.bank) * 0.14;
+    shipState.pitchVis += (verticalInput * 0.2 - shipState.pitchVis) * 0.14;
 
     fighterGroup.position.copy(shipState.pos);
     fighterGroup.rotation.order = 'YXZ';
-    fighterGroup.rotation.y = shipState.yaw;
-    fighterGroup.rotation.x = -shipState.pitchVis;
+    fighterGroup.rotation.y = flight.yaw;
+    fighterGroup.rotation.x = -(flight.pitch + shipState.pitchVis);
     fighterGroup.rotation.z = shipState.bank;
+    shipState.yaw = flight.yaw;
 
     flameMesh.scale.set(1, hasThrust ? 1.4 + Math.sin(timeSec * 36) * 0.3 : 0.7, 1);
 
-    // Vue du dessus : caméra placée au-dessus et en retrait afin que la fusée soit en bas de l'écran
-    const camYaw = shipState.yaw + fighterCamLook.yawOffset;
-    const camDist = 52;
-    const camHeight = 36 + fighterCamLook.pitchOffset * 18;
-    const desiredCamPos = new THREE.Vector3(
-      shipState.pos.x - Math.sin(camYaw) * camDist,
-      shipState.pos.y + camHeight,
-      shipState.pos.z - Math.cos(camYaw) * camDist
+    // Caméra de poursuite fluide : position et point visé sont lissés séparément
+    const cosP = Math.cos(flight.pitch);
+    _camForward.set(Math.sin(flight.yaw) * cosP, Math.sin(flight.pitch), Math.cos(flight.yaw) * cosP);
+    const desiredCamPos = new THREE.Vector3()
+      .copy(shipState.pos)
+      .addScaledVector(_camForward, -54)
+      .add(new THREE.Vector3(0, 20, 0));
+    camera.position.lerp(desiredCamPos, 1 - Math.exp(-dt * 4.5));
+    const desiredLook = new THREE.Vector3(
+      shipState.pos.x + _camForward.x * 40,
+      shipState.pos.y + _camForward.y * 40 - 2,
+      shipState.pos.z + _camForward.z * 40
     );
-    camera.position.lerp(desiredCamPos, 0.16);
-
-    // Point visé légèrement en avant et plus bas que la fusée pour placer la fusée dans la moitié inférieure de l'écran
-    const lookTarget = new THREE.Vector3(
-      shipState.pos.x + Math.sin(camYaw) * 34,
-      shipState.pos.y - 8,
-      shipState.pos.z + Math.cos(camYaw) * 34
-    );
-    camera.lookAt(lookTarget);
+    if (!camLookReady) { camLook.copy(desiredLook); camLookReady = true; }
+    camLook.lerp(desiredLook, 1 - Math.exp(-dt * 7));
+    camera.lookAt(camLook);
 
     syncHud();
   }
@@ -617,22 +1060,26 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     const useDelta = cameraLocked && document.pointerLockElement === canvas;
     if (!cameraLocked && !pointerDragging) return;
 
-    const dx = useDelta ? e.movementX : e.clientX - lastPointer.x;
-    const dy = useDelta ? e.movementY : e.clientY - lastPointer.y;
+    // Les deltas du pointeur verrouillé peuvent contenir des pics : on les borne
+    const clampDelta = (v) => Math.max(-45, Math.min(45, v || 0));
+    const dx = clampDelta(useDelta ? e.movementX : e.clientX - lastPointer.x);
+    const dy = clampDelta(useDelta ? e.movementY : e.clientY - lastPointer.y);
     if (Math.hypot(dx, dy) > 4) pointerMoved = true;
     lastPointer = { x: e.clientX, y: e.clientY };
 
     if (immersionMode === 'bridge') {
-      bridgeLook.yaw = Math.max(-0.75, Math.min(0.75, bridgeLook.yaw - dx * 0.004));
-      bridgeLook.pitch = Math.max(-0.4, Math.min(0.35, bridgeLook.pitch - dy * 0.004));
-    } else {
-      fighterCamLook.yawOffset -= dx * 0.0045;
-      fighterCamLook.pitchOffset = Math.max(-0.6, Math.min(0.8, fighterCamLook.pitchOffset + dy * 0.004));
+      bridgeLook.yaw = wrapAngle(bridgeLook.yaw - dx * 0.004);
+      bridgeLook.pitch = Math.max(-1.1, Math.min(0.55, bridgeLook.pitch - dy * 0.004));
+    } else if (immersionMode === 'fighter') {
+      if (pointerMoved && autopilot) cancelAutopilot();
+      aim.yaw -= dx * 0.0024;
+      aim.pitch = Math.max(-0.95, Math.min(0.95, aim.pitch - dy * 0.0024));
     }
   }
 
   function onPointerUp(e) {
     pointerDragging = false;
+    if (e.target !== canvas) return;
     if (!pointerMoved) {
       const rect = canvas.getBoundingClientRect();
       pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -654,26 +1101,25 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
           obj = obj.parent;
         }
         if (obj && obj.userData.game) {
-          selectedGame = obj.userData.game;
-          playUiTick();
-          if (typeof onInspectGame === 'function') {
-            onInspectGame(selectedGame);
-          }
+          const target = planets.find((pl) => pl.game === obj.userData.game);
+          if (target) travelTo(target);
         }
       }
     }
   }
 
   function onKeyDown(e) {
-    if (e.code === 'KeyR') {
+    if (e.code === 'KeyR' && canvas.offsetParent !== null) {
       toggleCameraLock();
       return;
     }
-    if (e.code === 'Enter' && immersionMode === 'bridge') {
+    if (e.code === 'Enter' && immersionMode === 'bridge' && canvas.offsetParent !== null) {
       startFighterLaunch();
       return;
     }
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyC', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
+    const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (!typing && canvas.offsetParent !== null && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (!typing && canvas.offsetParent !== null && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyC', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
       keys.add(e.code);
     }
   }
@@ -698,6 +1144,8 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   window.addEventListener('pointerup', onPointerUp);
   document.addEventListener('pointerlockchange', onPointerLockChange);
 
+  let rafId = 0;
+  let destroyed = false;
   let lastTime = performance.now();
   function loop(now) {
     if (destroyed) return;
@@ -705,6 +1153,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     lastTime = now;
     updateSimulation(dt, now * 0.001);
     renderer.render(scene, camera);
+    updateLabels();
     rafId = window.requestAnimationFrame(loop);
   }
   rafId = window.requestAnimationFrame(loop);
@@ -712,7 +1161,9 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   return {
     resetCamera() {
       bridgeLook.yaw = 0;
-      bridgeLook.pitch = -0.05;
+      bridgeLook.pitch = BRIDGE_PITCH_DEFAULT;
+      flight.pitch = 0;
+      aim.pitch = 0;
       fighterCamLook.yawOffset = 0;
       fighterCamLook.pitchOffset = 0;
       shipState.pitchVis = 0;

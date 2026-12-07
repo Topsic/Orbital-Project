@@ -287,7 +287,9 @@ export function initHeroHand3D({ trackEl, stickyEl, stageEl, progressBarEl, indi
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    handRoot.position.x = width > 920 ? 1.85 : 0;
+    // Main centrée dans la moitié droite de l'écran (le texte reste à gauche)
+    const halfVisibleWidth = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * camera.aspect;
+    handRoot.position.x = width > 920 ? halfVisibleWidth * 0.56 : 0;
   }
 
   function updateScroll() {
