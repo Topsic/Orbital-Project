@@ -85,6 +85,8 @@
   padding: clamp(1.2rem, 3vw, 2rem); max-width: 720px;
 }
 .vault-card .form-label { color: var(--ink); }
+.vault-auth-field { display: grid; gap: .3rem; }
+.vault-auth-field[hidden] { display: none !important; }
 .vault-card .form-feedback { color: #15803d; font-weight: 600; }
 .vault-card__title { font-family: var(--font-display); font-weight: 400; letter-spacing: .04em; font-size: 2rem; }
 .vault-card__text { margin-top: .4rem; color: #1b1f45; }
@@ -296,6 +298,8 @@
 .vault-sessionbar__identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .vault-sessionbar__identity > div { display: grid; line-height: 1.25; }
 .vault-sessionbar__identity > div span { font-size: .88rem; opacity: .85; }
+.vault-sessionbar__sync { font-size: .82rem; font-weight: 800; padding: .35rem .65rem; border: 2px solid currentColor; border-radius: 999px; }
+.vault-sessionbar__sync.is-error { color: #fecaca; border-color: #ef4444; }
 .vault-sessionbar .status-led { flex: none; background: var(--green); box-shadow: 0 0 12px var(--green); }
 .vault-grid { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .vault-card.vault-panel { max-width: none; display: grid; gap: .9rem; }
@@ -320,6 +324,9 @@
 .vault-project__text span { font-size: .88rem; color: #1b1f45; overflow: hidden; text-overflow: ellipsis; }
 .vault-empty, .vault-note { font-size: .88rem; color: #1b1f45; }
 .vault-unlocked .btn--utility { --btn-bg: var(--bg-panel); }
+.vault-advanced-editor { margin-top: 1rem; padding: .8rem; border: 2px dashed var(--ink); border-radius: var(--radius-m); background: color-mix(in srgb, var(--paper) 72%, transparent); }
+.vault-advanced-editor summary { cursor: pointer; font-family: var(--font-display); font-size: 1.2rem; letter-spacing: .03em; }
+.vault-json-editor { min-height: 20rem; font-family: var(--font-mono); font-size: .82rem; line-height: 1.45; white-space: pre; tab-size: 2; }
 
 .vault-panel--wide { grid-column: 1 / -1; }
 .vault-subtitle { font-family: var(--font-display); font-weight: 400; letter-spacing: .04em; font-size: 1.3rem; margin: .4rem 0 0; }

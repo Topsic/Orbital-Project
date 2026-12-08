@@ -2,6 +2,7 @@
 import { initPrivacy, readConsentedItem, writeConsentedItem } from './core/privacy.js';
 import { toggleAudio, setAudioEnabled, playUiTick } from './core/audio.js';
 import { initShowcaseView } from './ui/showcase-view.js';
+import { initProjectStore } from './data/project-store.js';
 
 const AUDIO_PREF_KEY = 'orbital_audio_enabled';
 
@@ -172,6 +173,10 @@ async function bootstrap() {
     }
   }
 
+  // Charge le catalogue distant avant de construire la Vitrine; sans configuration/réseau,
+  // l'adaptateur conserve automatiquement le catalogue local de secours.
+  const projectStore = await initProjectStore();
+
   let vaultController = null;
   showcaseController = initShowcaseView({
     onFocusPlanet3D() {
@@ -184,20 +189,30 @@ async function bootstrap() {
 
   if (initVaultView) {
     vaultController = initVaultView({
-      onUnlockChange(isOpen) {
-        showcaseController.setUnlocked(isOpen);
-      },
-      onPublishConcept(concept) {
-        showcaseController.addPublishedGame(concept);
+      remoteEnabled: projectStore.enabled,
+      authSignIn: projectStore.signIn,
+      authSignOut: projectStore.signOut,
+      onCatalogLoaded(projects) {
+        showcaseController.setGames(projects);
         if (spaceScene) spaceSceneDirty = true;
       },
-      onDeleteConcept(concept) {
+      async onPublishConcept(concept, { localOnly = false } = {}) {
+        showcaseController.addPublishedGame(concept);
+        if (spaceScene) spaceSceneDirty = true;
+        if (projectStore.enabled && !localOnly) await projectStore.upsertProject(concept);
+      },
+      async onDeleteConcept(concept) {
+        if (projectStore.enabled) await projectStore.deleteProject(concept.id);
         showcaseController.removePublishedGame(concept);
         if (spaceScene) spaceSceneDirty = true;
       },
-      onUpdateConcept(id, patch) {
+      async onUpdateConcept(id, patch, { localOnly = false } = {}) {
         showcaseController.updateGame(id, patch);
         if (spaceScene && typeof spaceScene.syncProject === 'function') spaceScene.syncProject(id, patch);
+        if (projectStore.enabled && !localOnly) {
+          const game = showcaseController.getGames().find((item) => String(item.id) === String(id));
+          if (game) await projectStore.upsertProject(game);
+        }
       },
       getGames() {
         return showcaseController.getGames();

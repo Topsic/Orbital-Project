@@ -217,14 +217,28 @@ function loadOverrides() {
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
-export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConcept, getGames, onUnlockChange } = {}) {
+export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConcept, onCatalogLoaded, getGames, onUnlockChange, remoteEnabled = false, authSignIn, authSignOut } = {}) {
   const lockScreen = document.getElementById('vault-lock-screen');
   const unlockedScreen = document.getElementById('vault-unlocked-screen');
   const form = document.getElementById('vault-unlock-form');
   const input = document.getElementById('vault-passcode');
+  const emailInput = document.getElementById('vault-email');
+  const emailField = document.getElementById('vault-email-field');
+  const credentialLabel = document.getElementById('vault-credential-label');
+  const authDescription = document.getElementById('vault-auth-description');
+  const submitBtn = document.getElementById('vault-submit');
+  const usesRemoteAuth = Boolean(remoteEnabled && typeof authSignIn === 'function');
   const feedback = document.getElementById('vault-feedback');
   const badge = document.getElementById('vault-status-badge');
   if (!lockScreen || !unlockedScreen || !form || !input) return { lock() {} };
+  if (emailField) emailField.hidden = !usesRemoteAuth;
+  if (usesRemoteAuth) {
+    if (credentialLabel) credentialLabel.textContent = 'Mot de passe du compte administrateur';
+    if (authDescription) authDescription.textContent = 'Connectez-vous avec le compte administrateur Supabase pour gérer et synchroniser les projets.';
+    if (submitBtn) submitBtn.textContent = 'Se connecter';
+    input.autocomplete = 'current-password';
+    input.placeholder = 'Mot de passe';
+  }
 
   // Copie des projets d'origine (avant toute modification) pour pouvoir les rétablir
   const originals = new Map();
@@ -232,7 +246,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     originals.set(g.id, clone({ title: g.title, status: g.status, filterKey: g.filterKey, genre: g.genre, stack: g.stack, tagline: g.tagline, repoUrl: g.repoUrl || '', acts: g.acts || [], done: g.done || [] }));
   });
   let overrides = loadOverrides();
-  Object.entries(overrides).forEach(([id, patch]) => { if (originals.has(id) && typeof onUpdateConcept === 'function') onUpdateConcept(id, patch); });
+  Object.entries(overrides).forEach(([id, patch]) => { if (originals.has(id) && typeof onUpdateConcept === 'function') onUpdateConcept(id, patch, { localOnly: true }); });
 
   let projects = loadSavedProjects();
   let ideaRound = 0;
@@ -241,8 +255,28 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
   let projectListEl = null;
   let refreshEditor = () => {};
 
+  function setSyncStatus(message, isError = false) {
+    const status = document.getElementById('vault-sync-status');
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle('is-error', isError);
+  }
+
+  async function runRemote(callback, ...args) {
+    if (typeof callback !== 'function') return true;
+    try {
+      await callback(...args);
+      if (remoteEnabled) setSyncStatus('Synchronisé');
+      return true;
+    } catch (error) {
+      const message = error?.message || 'erreur réseau ou droits RLS';
+      setSyncStatus(`Échec de synchronisation : ${message}`, true);
+      return false;
+    }
+  }
+
   // Projets sauvegardés : republiés dans la Vitrine (et l'Univers 3D) dès le démarrage
-  projects.forEach((p) => { if (typeof onPublishConcept === 'function') onPublishConcept(p); });
+  projects.forEach((p) => { if (typeof onPublishConcept === 'function') onPublishConcept(p, { localOnly: true }); });
 
   function persist() {
     const serialized = JSON.stringify(projects);
@@ -261,8 +295,8 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
   }
 
   // Applique une modification à un projet de la Vitrine (projet d'origine ou projet créé ici)
-  function applyPatch(id, patch) {
-    const mine = projects.find((p) => p.id === id);
+  async function applyPatch(id, patch) {
+    const mine = projects.find((p) => String(p.id) === String(id));
     if (mine) {
       Object.assign(mine, patch);
       persist();
@@ -270,7 +304,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       overrides[id] = { ...(overrides[id] || {}), ...patch };
       persistOverrides();
     }
-    if (typeof onUpdateConcept === 'function') onUpdateConcept(id, patch);
+    return runRemote(onUpdateConcept, id, patch);
   }
 
   function renderProjectList() {
@@ -282,11 +316,12 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     }
     projects.forEach((p) => {
       const del = createEl('button', { className: 'btn btn--utility btn--sm', text: 'Supprimer', attrs: { type: 'button', 'aria-label': `Supprimer ${p.title}` } });
-      del.addEventListener('click', () => {
+      del.addEventListener('click', async () => {
         playUiTick();
+        const synced = await runRemote(onDeleteConcept, p);
+        if (!synced) return;
         projects = projects.filter((x) => x.id !== p.id);
         persist();
-        if (typeof onDeleteConcept === 'function') onDeleteConcept(p);
         renderProjectList();
         refreshEditor();
       });
@@ -373,7 +408,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       ideasBtn.textContent = 'Générer d’autres idées';
     });
 
-    createForm.addEventListener('submit', (e) => {
+    createForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       createFeedback.classList.add('is-error');
       if (titleInput.value.trim().length < 3) { createFeedback.textContent = 'Donnez un nom d’au moins 3 caractères à votre projet.'; titleInput.focus(); return; }
@@ -385,11 +420,11 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       }, projects.length + 5);
       projects.push(concept);
       persist();
-      if (typeof onPublishConcept === 'function') onPublishConcept(concept);
+      const synced = await runRemote(onPublishConcept, concept);
       renderProjectList();
       refreshEditor();
       createFeedback.classList.remove('is-error');
-      createFeedback.textContent = `« ${concept.title} » est créé : retrouvez-le dans la Vitrine.`;
+      createFeedback.textContent = `« ${concept.title} » est créé : ${synced ? 'retrouvez-le dans la Vitrine et dans la base.' : 'visible localement, mais la synchronisation a échoué.'}`;
       titleInput.value = '';
       ideaInput.value = '';
     });
@@ -410,6 +445,9 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     const eActHead = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-act-head', type: 'text', maxlength: 100 } });
     const eActCopy = createEl('textarea', { className: 'form-input vault-textarea', attrs: { id: 'vault-edit-act-copy', rows: 4, maxlength: 700 } });
     const eFeedback = createEl('p', { className: 'form-feedback', attrs: { role: 'status', 'aria-live': 'polite' } });
+    const fullRecordInput = createEl('textarea', { className: 'form-input vault-textarea vault-json-editor', attrs: { id: 'vault-edit-full-record', rows: 14, spellcheck: 'false', 'aria-describedby': 'vault-json-help' } });
+    const fullRecordSave = createEl('button', { className: 'btn btn--secondary', text: 'Enregistrer la fiche complète', attrs: { type: 'button' } });
+    const fullRecordFeedback = createEl('p', { className: 'form-feedback', attrs: { role: 'status', 'aria-live': 'polite' } });
     const saveBtn = createEl('button', { className: 'btn btn--primary', text: 'Enregistrer les modifications', attrs: { type: 'submit' } });
     const resetBtn = createEl('button', { className: 'btn btn--utility', text: 'Rétablir l’original', attrs: { type: 'button' } });
     let draftActs = [];
@@ -434,7 +472,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     function loadEditor() {
       const g = currentGame();
       const has = !!g;
-      [eTitle, eStatus, eCat, eGenre, eStack, eRepo, eTagline, eActPick, eActHead, eActCopy, saveBtn].forEach((c) => { c.disabled = !has; });
+      [eTitle, eStatus, eCat, eGenre, eStack, eRepo, eTagline, eActPick, eActHead, eActCopy, saveBtn, fullRecordInput, fullRecordSave].forEach((c) => { c.disabled = !has; });
       resetBtn.disabled = !has || !originals.has(g.id);
       if (!g) return;
       eTitle.value = g.title || '';
@@ -444,6 +482,8 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       eStack.value = g.stack || '';
       eRepo.value = g.repoUrl || '';
       eTagline.value = g.tagline || '';
+      fullRecordInput.value = JSON.stringify(g, null, 2);
+      fullRecordFeedback.textContent = '';
       draftActs = clone(Array.isArray(g.acts) ? g.acts : []);
       while (draftActs.length < 4) draftActs.push({ heading: `Acte ${['I', 'II', 'III', 'IV'][draftActs.length]}`, copy: '', metrics: [], wipCode: null });
       clearElement(eActPick);
@@ -461,7 +501,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       games.forEach((g) => {
         const st = createEl('select', { className: 'form-input vault-quick__select', attrs: { 'aria-label': `Statut de ${g.title}` }, children: STATUSES.map((v) => createEl('option', { text: v, attrs: { value: v } })) });
         st.value = STATUSES.includes(g.status) ? g.status : STATUSES[1];
-        st.addEventListener('change', () => {
+        st.addEventListener('change', async () => {
           playUiTick();
           if (st.value === 'Disponible' && !String(g.repoUrl || '').trim()) {
             st.value = STATUSES.includes(g.status) ? g.status : 'En préparation';
@@ -470,9 +510,9 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
             if (pickSelect.value === g.id) { eStatus.value = st.value; eRepo.focus(); }
             return;
           }
-          applyPatch(g.id, { status: st.value });
-          eFeedback.classList.remove('is-error');
-          eFeedback.textContent = `« ${g.title} » est maintenant « ${st.value} » dans la Vitrine.`;
+          const synced = await applyPatch(g.id, { status: st.value });
+          eFeedback.classList.toggle('is-error', !synced);
+          eFeedback.textContent = `« ${g.title} » est maintenant « ${st.value} »${synced ? ' et synchronisé.' : ', mais la synchronisation a échoué.'}`;
           if (pickSelect.value === g.id) eStatus.value = st.value;
         });
         quickList.appendChild(createEl('li', { className: 'vault-project', children: [
@@ -499,10 +539,39 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       createEl('div', { className: 'vault-field-row', children: [field('Acte à modifier', eActPick, 'vault-edit-act'), field('Titre de l’acte', eActHead, 'vault-edit-act-head')] }),
       field('Texte de l’acte', eActCopy, 'vault-edit-act-copy'),
       createEl('div', { className: 'action-row', children: [saveBtn, resetBtn] }),
-      eFeedback
+      eFeedback,
+      createEl('details', { className: 'vault-advanced-editor', children: [
+        createEl('summary', { text: 'Édition complète : toutes les données du projet' }),
+        createEl('p', { className: 'vault-note', attrs: { id: 'vault-json-help' }, text: 'Pour modifier aussi les plateformes, langages, outils, couleur/orbite, métriques et toute autre propriété, éditez la fiche JSON ci-dessous. Ne modifiez pas id ni isUserCreated.' }),
+        field('Fiche complète (JSON)', fullRecordInput, 'vault-edit-full-record'),
+        createEl('div', { className: 'action-row', children: [fullRecordSave] }),
+        fullRecordFeedback
+      ] })
     ] });
 
-    editForm.addEventListener('submit', (e) => {
+    fullRecordSave.addEventListener('click', async () => {
+      const g = currentGame();
+      if (!g) return;
+      try {
+        const parsed = JSON.parse(fullRecordInput.value);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('La fiche doit être un objet JSON.');
+        const updated = { ...parsed, id: String(g.id), isUserCreated: Boolean(g.isUserCreated) };
+        if (typeof updated.title !== 'string' || updated.title.trim().length < 3) throw new Error('Le titre doit contenir au moins 3 caractères.');
+        if (!STATUSES.includes(updated.status)) throw new Error('Le statut doit être Disponible, En préparation, En pause ou Indisponible.');
+        if (!['prototype', 'production', 'archive'].includes(updated.filterKey)) throw new Error('La catégorie doit être prototype, production ou archive.');
+        if (updated.status === 'Disponible' && !String(updated.repoUrl || '').trim().toLowerCase().startsWith('https://')) throw new Error('Un lien de dépôt HTTPS est requis pour un projet Disponible.');
+        const synced = await applyPatch(g.id, updated);
+        fullRecordFeedback.classList.toggle('is-error', !synced);
+        fullRecordFeedback.textContent = synced ? 'Fiche complète enregistrée et synchronisée.' : 'Enregistrée localement, mais la synchronisation distante a échoué.';
+        renderEditorLists(g.id);
+        renderProjectList();
+      } catch (error) {
+        fullRecordFeedback.classList.add('is-error');
+        fullRecordFeedback.textContent = error instanceof SyntaxError ? 'JSON invalide : vérifiez les virgules, guillemets et accolades.' : (error.message || 'Fiche invalide.');
+      }
+    });
+
+    editForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const g = currentGame();
       if (!g) return;
@@ -513,25 +582,25 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       if (eStatus.value === 'Disponible' && !repo) { eFeedback.textContent = 'Ajoutez un lien Git HTTPS avant de marquer le projet Disponible.'; eRepo.focus(); return; }
       stashAct();
       playUiTick();
-      applyPatch(g.id, {
+      const synced = await applyPatch(g.id, {
         title: eTitle.value.trim(), status: eStatus.value, filterKey: eCat.value, genre: eGenre.value.trim(),
         stack: eStack.value.trim(), repoUrl: repo, tagline: eTagline.value.trim(), acts: clone(draftActs)
       });
-      eFeedback.classList.remove('is-error');
-      eFeedback.textContent = `« ${eTitle.value.trim()} » est mis à jour dans la Vitrine.`;
+      eFeedback.classList.toggle('is-error', !synced);
+      eFeedback.textContent = `« ${eTitle.value.trim()} » est mis à jour${synced ? ' et synchronisé dans la Vitrine.' : ' localement, mais la synchronisation a échoué.'}`;
       renderEditorLists(g.id);
       renderProjectList();
     });
 
-    resetBtn.addEventListener('click', () => {
+    resetBtn.addEventListener('click', async () => {
       const g = currentGame();
       if (!g || !originals.has(g.id)) return;
       playUiTick();
       delete overrides[g.id];
       persistOverrides();
-      if (typeof onUpdateConcept === 'function') onUpdateConcept(g.id, clone(originals.get(g.id)));
-      eFeedback.classList.remove('is-error');
-      eFeedback.textContent = 'Projet rétabli dans son état d’origine.';
+      const synced = await runRemote(onUpdateConcept, g.id, clone(originals.get(g.id)));
+      eFeedback.classList.toggle('is-error', !synced);
+      eFeedback.textContent = synced ? 'Projet rétabli et synchronisé.' : 'Projet rétabli localement, mais la synchronisation a échoué.';
       renderEditorLists(g.id);
     });
 
@@ -556,15 +625,27 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     storageNote = createEl('p', { className: 'vault-note' });
 
     const lockBtn = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Se déconnecter', attrs: { type: 'button', id: 'btn-vault-logout', 'aria-label': 'Se déconnecter et verrouiller le Coffre' } });
-    lockBtn.addEventListener('click', () => { playUiTick(); lock(); });
+    lockBtn.addEventListener('click', async () => {
+      playUiTick();
+      if (usesRemoteAuth && typeof authSignOut === 'function') {
+        const { error } = await authSignOut();
+        if (error) {
+          const syncStatus = document.getElementById('vault-sync-status');
+          if (syncStatus) syncStatus.textContent = `Déconnexion Supabase impossible : ${error.message || 'erreur réseau'}`;
+          return;
+        }
+      }
+      lock();
+    });
     const sessionBar = createEl('div', { className: 'vault-sessionbar', children: [
       createEl('div', { className: 'vault-sessionbar__identity', children: [
         createEl('span', { className: 'status-led is-on', attrs: { 'aria-hidden': 'true' } }),
         createEl('div', { children: [
           createEl('strong', { text: 'Session du Coffre active' }),
-          createEl('span', { text: 'Les projets et réglages sont synchronisés avec la Vitrine.' })
+          createEl('span', { text: remoteEnabled ? 'Compte administrateur · base Supabase' : 'Mode local · configurez Supabase pour partager les mises à jour.' })
         ] })
       ] }),
+      createEl('span', { className: 'vault-sessionbar__sync', attrs: { id: 'vault-sync-status', role: 'status', 'aria-live': 'polite' }, text: remoteEnabled ? 'Connecté à la base' : 'Stockage local' }),
       lockBtn
     ] });
 
@@ -606,13 +687,48 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     lockScreen.hidden = false;
     unlockedScreen.hidden = true;
     input.value = '';
+    if (emailInput) emailInput.value = '';
     if (feedback) feedback.textContent = '';
     if (badge) { badge.textContent = 'Verrouillé'; badge.classList.remove('badge--green'); }
     if (typeof onUnlockChange === 'function') onUnlockChange(false);
   }
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (usesRemoteAuth) {
+      const email = String(emailInput?.value || '').trim();
+      if (!email || !input.value) {
+        if (feedback) { feedback.classList.add('is-error'); feedback.textContent = 'Saisissez l’adresse e-mail et le mot de passe administrateur.'; }
+        return;
+      }
+      if (submitBtn) submitBtn.disabled = true;
+      let result;
+      try { result = await authSignIn(email, input.value); }
+      catch (error) { result = { error }; }
+      if (submitBtn) submitBtn.disabled = false;
+      if (result?.error) {
+        if (feedback) { feedback.classList.add('is-error'); feedback.textContent = `Connexion refusée : ${result.error.message || 'vérifiez vos identifiants et les droits administrateur.'}`; }
+        input.select();
+        return;
+      }
+      const remoteProjects = Array.isArray(result?.projects) ? result.projects : (typeof getGames === 'function' ? getGames() : []);
+      if (typeof onCatalogLoaded === 'function') onCatalogLoaded(remoteProjects);
+      const remoteIds = new Set(remoteProjects.map((game) => String(game.id)));
+      const localProjects = projects.filter((game) => !remoteIds.has(String(game.id)));
+      projects = [...remoteProjects.filter((game) => game.isUserCreated), ...localProjects];
+      persist();
+      // Les créations locales préexistantes sont importées une seule fois; les projets du catalogue ne sont pas réécrits en bloc.
+      for (const project of localProjects) await runRemote(onPublishConcept, project);
+      // Les personnalisations effectuées hors ligne sont appliquées à la version distante après connexion.
+      for (const [id, patch] of Object.entries(overrides)) {
+        if (remoteIds.has(String(id))) await runRemote(onUpdateConcept, id, patch);
+      }
+      if (feedback) { feedback.classList.remove('is-error'); feedback.textContent = 'Connexion Supabase réussie. Les projets sont synchronisés.'; }
+      playUiTick();
+      unlock();
+      return;
+    }
+
     if (input.value.trim() === PASSCODE) {
       if (feedback) { feedback.classList.remove('is-error'); feedback.textContent = 'Accès accordé.'; }
       playUiTick();

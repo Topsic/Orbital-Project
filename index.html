@@ -1,10 +1,10 @@
 <!-- index.html -->
 <!DOCTYPE html>
-<html lang="fr" data-theme="rose">
+<html lang="fr" data-theme="space">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://unpkg.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://esm.sh; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://unpkg.com https://esm.sh https://*.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
   <meta name="description" content="Orbital Project, studio indépendant de jeux vidéo cartoonesques et d'exploration spatiale.">
   <meta name="theme-color" content="#07091A">
   <title>Orbital Project | Studio Spatial Cartoon</title>
@@ -61,7 +61,7 @@
           <span class="status-led" id="audio-led" aria-hidden="true"></span>
           <span id="audio-label">Audio : Off</span>
         </button>
-        <button type="button" id="btn-theme-toggle" class="btn btn--utility" aria-pressed="true" aria-label="Passer au thème spatial sombre" title="Changer de thème">
+        <button type="button" id="btn-theme-toggle" class="btn btn--utility" aria-pressed="false" aria-label="Passer au thème rose" title="Changer de thème">
           <span aria-hidden="true">✿</span><span id="theme-label">Rose : On</span>
         </button>
         <button type="button" id="btn-rgpd-open" class="btn btn--utility" aria-label="Ouvrir les paramètres RGPD">
@@ -218,14 +218,18 @@
 
         <div id="vault-lock-screen" class="vault-card vault-card--lock">
           <h3 class="vault-card__title">Authentification requise</h3>
-          <p class="vault-card__text">
+          <p id="vault-auth-description" class="vault-card__text">
             Saisissez la clé d'accréditation pour accéder au générateur D6 et aux outils internes.
           </p>
           <form id="vault-unlock-form" class="vault-form" novalidate>
-            <label for="vault-passcode" class="form-label">Clé d'accès (démo : ORBITAL-2026)</label>
+            <div id="vault-email-field" class="vault-auth-field" hidden>
+              <label for="vault-email" class="form-label">Adresse e-mail administrateur</label>
+              <input type="email" id="vault-email" class="form-input" placeholder="vous@exemple.fr" autocomplete="username">
+            </div>
+            <label for="vault-passcode" id="vault-credential-label" class="form-label">Clé d'accès locale (démo : ORBITAL-2026)</label>
             <div class="vault-form__row">
               <input type="password" id="vault-passcode" class="form-input" placeholder="Entrez la clé..." autocomplete="off" required>
-              <button type="submit" class="btn btn--primary">Déverrouiller</button>
+              <button id="vault-submit" type="submit" class="btn btn--primary">Déverrouiller</button>
             </div>
             <p id="vault-feedback" class="form-feedback" role="status" aria-live="polite"></p>
           </form>
@@ -272,5 +276,5 @@
 
   <script type="module" src="./js/customizations.js"></script>
   <script type="module" src="./js/main.js"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6690d7f1b6e7597',t:'MTc5NjcwNDQxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6690d7f1b6e7597',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66e2609df883388',t:'MTc5Njc1Nzg0OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66e2609df883388',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
