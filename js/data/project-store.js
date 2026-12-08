@@ -97,6 +97,17 @@ export async function initProjectStore() {
       const { error } = await client.from('projects').delete().eq('id', String(id));
       if (error) throw error;
       return { skipped: false };
+    },
+    async uploadProjectMedia(projectId, file) {
+      if (!client) throw new Error('Supabase n’est pas configuré.');
+      if (!file || !String(file.type || '').startsWith('image/')) throw new Error('Choisissez un fichier image.');
+      const cleanName = String(file.name || 'image').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-90);
+      const uuid = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const path = `${String(projectId).replace(/[^a-zA-Z0-9_-]/g, '-')}/${uuid}-${cleanName}`;
+      const { error } = await client.storage.from('project-media').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = client.storage.from('project-media').getPublicUrl(path);
+      return { path, url: data.publicUrl };
     }
   };
 }

@@ -117,6 +117,12 @@ function buildFiche(game, handlers) {
   const tabs = createEl('div', { className: 'fiche__tabs', attrs: { role: 'tablist' } });
   const body = createEl('div', { className: 'fiche__body' });
   const views = [];
+  const images = [game.coverUrl, ...(Array.isArray(game.screenshots) ? game.screenshots : [])].filter((url) => /^https:\/\//i.test(String(url || '')));
+  if (images.length) views.push({ label: 'Visuels', render() {
+    const gallery = createEl('div', { className: 'project-gallery' });
+    images.forEach((url, i) => gallery.appendChild(createEl('img', { attrs: { src: url, alt: `${game.title} — visuel ${i + 1}`, loading: 'lazy' } })));
+    body.appendChild(gallery);
+  } });
 
   acts.forEach((act, i) => {
     views.push({ label: `Acte ${['I', 'II', 'III', 'IV'][i] || i + 1}`, render() {
@@ -210,6 +216,9 @@ function buildCard(game, handlers) {
     ] }),
     createEl('p', { className: 'game-card__summary', text: game.tagline || '' })
   ];
+  if (/^https:\/\//i.test(String(game.coverUrl || ''))) {
+    cardContent.unshift(createEl('img', { className: 'game-card__cover', attrs: { src: game.coverUrl, alt: `Illustration de ${game.title}`, loading: 'lazy' } }));
+  }
   if (handlers.isUnlocked()) {
     cardContent.push(createEl('div', { className: 'game-card__progress', children: [
       createEl('span', { className: 'game-card__progress-label', text: `Avancement ${getProgress(game)} %` }),
@@ -266,14 +275,23 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
   }
 
   let filterBar = null;
+  let filterChips = null;
+  let searchQuery = '';
   if (grid && grid.parentElement) {
     filterBar = createEl('div', { className: 'showcase-filters', attrs: { role: 'group', 'aria-label': 'Filtrer les projets' } });
+    const searchInput = createEl('input', { className: 'form-input showcase-search__input', attrs: { type: 'search', placeholder: 'Rechercher un projet, genre ou technologie…', 'aria-label': 'Rechercher dans la Vitrine' } });
+    const searchWrap = createEl('label', { className: 'showcase-search', children: [
+      createEl('span', { className: 'showcase-search__icon', text: '⌕', attrs: { 'aria-hidden': 'true' } }), searchInput
+    ] });
+    searchInput.addEventListener('input', () => { searchQuery = searchInput.value.trim().toLocaleLowerCase('fr'); render(); });
+    filterChips = createEl('div', { className: 'showcase-filter-chips' });
+    filterBar.append(searchWrap, filterChips);
     grid.parentElement.insertBefore(filterBar, grid);
   }
 
   function renderFilters() {
-    if (!filterBar) return;
-    clearElement(filterBar);
+    if (!filterChips) return;
+    clearElement(filterChips);
     FILTERS.forEach((f) => {
       const btn = createEl('button', {
         className: `filter-chip${f.key === activeFilter ? ' is-active' : ''}`,
@@ -283,7 +301,7 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
       });
       btn.setAttribute('aria-pressed', String(f.key === activeFilter));
       btn.addEventListener('click', () => { playUiTick(); activeFilter = f.key; render(); });
-      filterBar.appendChild(btn);
+      filterChips.appendChild(btn);
     });
   }
 
@@ -291,14 +309,16 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
     renderFilters();
     if (!grid) return;
     clearElement(grid);
-    games
+    const visibleGames = games
       .filter((g) => g.status !== 'Indisponible' && g.status !== 'Archivé')
       .filter((g) => activeFilter === 'all' || g.status === activeFilter)
-      .forEach((g, i) => {
-        const card = buildCard(g, handlers);
-        card.style.animationDelay = `${Math.min(i * 60, 480)}ms`;
-        grid.appendChild(card);
-      });
+      .filter((g) => !searchQuery || JSON.stringify(g).toLocaleLowerCase('fr').includes(searchQuery));
+    if (!visibleGames.length) grid.appendChild(createEl('p', { className: 'showcase-empty', text: searchQuery ? `Aucun projet ne correspond à « ${searchQuery} ».` : 'Aucun projet ne correspond à ce filtre.' }));
+    visibleGames.forEach((g, i) => {
+      const card = buildCard(g, handlers);
+      card.style.animationDelay = `${Math.min(i * 60, 480)}ms`;
+      grid.appendChild(card);
+    });
   }
 
   function removePublishedGame(concept) {
@@ -360,6 +380,18 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
 
   function getGames() { return games; }
 
+  function moveProject(id, direction) {
+    const index = games.findIndex((game) => String(game.id) === String(id));
+    const target = index + Number(direction);
+    if (index < 0 || target < 0 || target >= games.length) return [...games];
+    [games[index], games[target]] = [games[target], games[index]];
+    GAMES_CATALOG.splice(0, GAMES_CATALOG.length, ...games);
+    render();
+    return [...games];
+  }
+
+  function createPreviewCard(game) { return buildCard({ ...game }, handlers); }
+
   function setGames(replacement) {
     if (!Array.isArray(replacement)) return;
     games.splice(0, games.length, ...replacement.map((game) => ({
@@ -383,5 +415,5 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
   }
 
   render();
-  return { addPublishedGame, removePublishedGame, updateGame, getGames, setGames, setUnlocked, render, openGame };
+  return { addPublishedGame, removePublishedGame, updateGame, getGames, setGames, moveProject, createPreviewCard, setUnlocked, render, openGame };
 }

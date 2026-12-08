@@ -93,7 +93,11 @@
 .vault-unlocked .vault-card, .vault-unlocked > * { max-width: none; }
 
 /* =========== Cartes projets (Vitrine / Coffre / Inspection) =========== */
-.showcase-filters { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.8rem; }
+.showcase-filters { display: grid; gap: .7rem; margin-bottom: 1.8rem; }
+.showcase-search { position: relative; display: block; width: min(100%, 680px); }
+.showcase-search__input { width: 100%; padding-left: 2.7rem; }
+.showcase-search__icon { position: absolute; z-index: 1; left: .9rem; top: 50%; transform: translateY(-50%); font-size: 1.6rem; font-weight: 800; }
+.showcase-filter-chips { display: flex; flex-wrap: wrap; gap: .6rem; }
 .filter-chip {
   font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .06em; cursor: pointer;
   color: var(--paper); background: var(--bg-panel); border: var(--stroke) solid var(--ink);
@@ -140,6 +144,9 @@
 }
 .game-card__status { }
 .game-card:hover .badge { transform: rotate(3deg) scale(1.1); background: var(--sky); color: var(--ink); }
+.game-card__cover { width: calc(100% + 2.2rem); height: 190px; margin: -1.1rem -1.1rem .2rem; object-fit: cover; border-radius: calc(var(--radius-l) - 4px) calc(var(--radius-l) - 4px) 0 0; border-bottom: 3px solid var(--ink); }
+.project-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .7rem; }
+.project-gallery img { width: 100%; height: 180px; object-fit: cover; border: 3px solid var(--ink); border-radius: var(--radius-m); }
 .game-card__planet {
   width: 54px; height: 54px; border-radius: 50%; background: var(--accent);
   border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink), inset -8px -8px 0 rgba(4,5,10,.2);
@@ -324,14 +331,18 @@
 .vault-project__text span { font-size: .88rem; color: #1b1f45; overflow: hidden; text-overflow: ellipsis; }
 .vault-empty, .vault-note { font-size: .88rem; color: #1b1f45; }
 .vault-unlocked .btn--utility { --btn-bg: var(--bg-panel); }
-.vault-advanced-editor { margin-top: 1rem; padding: .8rem; border: 2px dashed var(--ink); border-radius: var(--radius-m); background: color-mix(in srgb, var(--paper) 72%, transparent); }
-.vault-advanced-editor summary { cursor: pointer; font-family: var(--font-display); font-size: 1.2rem; letter-spacing: .03em; }
-.vault-json-editor { min-height: 20rem; font-family: var(--font-mono); font-size: .82rem; line-height: 1.45; white-space: pre; tab-size: 2; }
 
 .vault-panel--wide { grid-column: 1 / -1; }
 .vault-subtitle { font-family: var(--font-display); font-weight: 400; letter-spacing: .04em; font-size: 1.3rem; margin: .4rem 0 0; }
 .vault-quick { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
 .vault-quick__select { flex: 0 0 auto; width: auto; min-width: 150px; }
+.vault-order-btn { padding-inline: .65rem; min-width: 40px; }
+.vault-color-input { min-height: 50px; padding: .35rem; }
+.vault-metric-grid { display: grid; gap: .6rem; }
+.vault-project-preview { overflow: hidden; border-radius: var(--radius-m); }
+.vault-project-preview .game-card { max-width: 440px; margin: .5rem auto; }
+.vault-advanced-editor { margin-top: 1rem; padding: .8rem; border: 2px dashed var(--ink); border-radius: var(--radius-m); background: color-mix(in srgb, var(--paper) 72%, transparent); }
+.vault-advanced-editor summary { cursor: pointer; font-family: var(--font-display); font-size: 1.2rem; letter-spacing: .03em; }
 .fiche__repo { display: inline-block; margin-top: .6rem; font-weight: 700; color: #4b2fb0; }
 
 /* ---- Avancement, feuille de route, tutoriel ---- */
@@ -375,5 +386,20 @@ html.vault-locked #vitrine-grid .game-card__fiche .progress { display: none !imp
 .hud-info__stack { font-family: var(--font-mono); font-size: .72rem; }
 .hud-info__hint { font-size: .85rem; font-weight: 600; }
 .planet-label__pct { order: 3; font-family: var(--font-mono); font-size: .65rem; font-weight: 700; color: #4b2fb0; }
-@media (max-width: 760px) { .hud-info { left: .5rem; right: .5rem; width: auto; bottom: 5.2rem; } }
+@media (max-width: 760px) {
+  .hud-info { left: .5rem; right: .5rem; width: auto; bottom: 5.2rem; }
+  .vault-sessionbar { align-items: stretch; }
+  .vault-sessionbar__sync { flex: 1 1 100%; order: 3; text-align: center; overflow-wrap: anywhere; }
+  .vault-sessionbar > .btn { flex: 1 1 auto; }
+  .vault-field-row { grid-template-columns: minmax(0, 1fr); }
+  .vault-card input.form-input, .vault-card select.form-input, .vault-card textarea.form-input { min-height: 46px; font-size: 1rem; }
+  .vault-card textarea.form-input { min-height: 100px; }
+  .vault-card input[type="file"].form-input { min-height: auto; padding: .6rem; }
+  .vault-card .action-row > .btn { flex: 1 1 100%; }
+  .vault-quick__select { width: 100%; }
+  .vault-project { gap: .5rem; }
+  .vault-project__text { flex-basis: 100%; }
+  .game-card__cover { height: 160px; }
+  .project-gallery img { height: 150px; }
+}
 

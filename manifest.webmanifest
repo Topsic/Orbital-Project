@@ -1,0 +1,16 @@
+{
+  "name": "Orbital Project — Vitrine & Coffre",
+  "short_name": "Orbital Project",
+  "description": "Découvrez les projets du studio et gérez le Coffre administrateur.",
+  "lang": "fr-FR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07091A",
+  "theme_color": "#07091A",
+  "icons": [
+    { "src": "./assets/orbital-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/orbital-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
