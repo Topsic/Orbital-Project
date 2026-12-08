@@ -13,7 +13,6 @@ const FILTERS = [
 
 export const STATUSES = ['Disponible', 'En préparation', 'En pause', 'Indisponible'];
 const STATUS_BADGE = { 'Disponible': 'badge--green', 'En préparation': 'badge--pink', 'En pause': 'badge--violet', 'Indisponible': 'badge--yellow', 'Archivé': 'badge--yellow' };
-const EDITABLE = ['done', 'title', 'status', 'filterKey', 'genre', 'stack', 'tagline', 'repoUrl', 'acts'];
 
 function progressBar(pct, label) {
   const bar = createEl('div', { className: 'progress', attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': label || 'Avancement' } });
@@ -118,6 +117,12 @@ function buildFiche(game, handlers) {
   const tabs = createEl('div', { className: 'fiche__tabs', attrs: { role: 'tablist' } });
   const body = createEl('div', { className: 'fiche__body' });
   const views = [];
+  const images = [game.coverUrl, ...(Array.isArray(game.screenshots) ? game.screenshots : [])].filter((url) => /^https:\/\//i.test(String(url || '')));
+  if (images.length) views.push({ label: 'Visuels', render() {
+    const gallery = createEl('div', { className: 'project-gallery' });
+    images.forEach((url, i) => gallery.appendChild(createEl('img', { attrs: { src: url, alt: `${game.title} — visuel ${i + 1}`, loading: 'lazy' } })));
+    body.appendChild(gallery);
+  } });
 
   acts.forEach((act, i) => {
     views.push({ label: `Acte ${['I', 'II', 'III', 'IV'][i] || i + 1}`, render() {
@@ -211,6 +216,9 @@ function buildCard(game, handlers) {
     ] }),
     createEl('p', { className: 'game-card__summary', text: game.tagline || '' })
   ];
+  if (/^https:\/\//i.test(String(game.coverUrl || ''))) {
+    cardContent.unshift(createEl('img', { className: 'game-card__cover', attrs: { src: game.coverUrl, alt: `Illustration de ${game.title}`, loading: 'lazy' } }));
+  }
   if (handlers.isUnlocked()) {
     cardContent.push(createEl('div', { className: 'game-card__progress', children: [
       createEl('span', { className: 'game-card__progress-label', text: `Avancement ${getProgress(game)} %` }),
@@ -267,14 +275,23 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
   }
 
   let filterBar = null;
+  let filterChips = null;
+  let searchQuery = '';
   if (grid && grid.parentElement) {
     filterBar = createEl('div', { className: 'showcase-filters', attrs: { role: 'group', 'aria-label': 'Filtrer les projets' } });
+    const searchInput = createEl('input', { className: 'form-input showcase-search__input', attrs: { type: 'search', placeholder: 'Rechercher un projet, genre ou technologie…', 'aria-label': 'Rechercher dans la Vitrine' } });
+    const searchWrap = createEl('label', { className: 'showcase-search', children: [
+      createEl('span', { className: 'showcase-search__icon', text: '⌕', attrs: { 'aria-hidden': 'true' } }), searchInput
+    ] });
+    searchInput.addEventListener('input', () => { searchQuery = searchInput.value.trim().toLocaleLowerCase('fr'); render(); });
+    filterChips = createEl('div', { className: 'showcase-filter-chips' });
+    filterBar.append(searchWrap, filterChips);
     grid.parentElement.insertBefore(filterBar, grid);
   }
 
   function renderFilters() {
-    if (!filterBar) return;
-    clearElement(filterBar);
+    if (!filterChips) return;
+    clearElement(filterChips);
     FILTERS.forEach((f) => {
       const btn = createEl('button', {
         className: `filter-chip${f.key === activeFilter ? ' is-active' : ''}`,
@@ -284,7 +301,7 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
       });
       btn.setAttribute('aria-pressed', String(f.key === activeFilter));
       btn.addEventListener('click', () => { playUiTick(); activeFilter = f.key; render(); });
-      filterBar.appendChild(btn);
+      filterChips.appendChild(btn);
     });
   }
 
@@ -292,14 +309,16 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
     renderFilters();
     if (!grid) return;
     clearElement(grid);
-    games
+    const visibleGames = games
       .filter((g) => g.status !== 'Indisponible' && g.status !== 'Archivé')
       .filter((g) => activeFilter === 'all' || g.status === activeFilter)
-      .forEach((g, i) => {
-        const card = buildCard(g, handlers);
-        card.style.animationDelay = `${Math.min(i * 60, 480)}ms`;
-        grid.appendChild(card);
-      });
+      .filter((g) => !searchQuery || JSON.stringify(g).toLocaleLowerCase('fr').includes(searchQuery));
+    if (!visibleGames.length) grid.appendChild(createEl('p', { className: 'showcase-empty', text: searchQuery ? `Aucun projet ne correspond à « ${searchQuery} ».` : 'Aucun projet ne correspond à ce filtre.' }));
+    visibleGames.forEach((g, i) => {
+      const card = buildCard(g, handlers);
+      card.style.animationDelay = `${Math.min(i * 60, 480)}ms`;
+      grid.appendChild(card);
+    });
   }
 
   function removePublishedGame(concept) {
@@ -336,31 +355,53 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
   }
 
   function updateGame(id, patch) {
-    const g = games.find((x) => x.id === id);
-    if (!g || !patch || typeof patch !== 'object') return;
-    EDITABLE.forEach((k) => {
-      if (!(k in patch) || patch[k] === undefined || patch[k] === null) return;
-      if (k === 'acts') {
-        if (Array.isArray(patch.acts)) g.acts = JSON.parse(JSON.stringify(patch.acts));
-      } else if (k === 'done') {
-        if (Array.isArray(patch.done)) g.done = getDoneList({ done: patch.done });
-      } else {
-        const value = String(patch[k]);
-        if (k === 'status') g[k] = value === 'Archivé' ? 'Indisponible' : value;
-        else g[k] = value;
+    const g = games.find((x) => String(x.id) === String(id));
+    if (!g || !patch || typeof patch !== 'object' || Array.isArray(patch)) return;
+    Object.entries(patch).forEach(([key, rawValue]) => {
+      if (['id', 'isUserCreated', '__proto__', 'prototype', 'constructor'].includes(key) || rawValue === undefined) return;
+      if (key === 'status' && rawValue === 'Archivé') { g.status = 'Indisponible'; return; }
+      if (key === 'done') {
+        if (Array.isArray(rawValue)) g.done = getDoneList({ done: rawValue });
+        return;
       }
+      try { g[key] = JSON.parse(JSON.stringify(rawValue)); }
+      catch { g[key] = rawValue; }
     });
     const shared = GAMES_CATALOG.find((item) => String(item.id) === String(id));
-    if (shared) {
-      EDITABLE.forEach((k) => {
-        if (!(k in patch) || patch[k] === undefined || patch[k] === null) return;
-        shared[k] = k === 'status' && patch[k] === 'Archivé' ? 'Indisponible' : patch[k];
+    if (shared && shared !== g) {
+      Object.entries(g).forEach(([key, value]) => {
+        if (['id', 'isUserCreated', '__proto__', 'prototype', 'constructor'].includes(key)) return;
+        try { shared[key] = JSON.parse(JSON.stringify(value)); }
+        catch { shared[key] = value; }
       });
     }
     render();
   }
 
   function getGames() { return games; }
+
+  function moveProject(id, direction) {
+    const index = games.findIndex((game) => String(game.id) === String(id));
+    const target = index + Number(direction);
+    if (index < 0 || target < 0 || target >= games.length) return [...games];
+    [games[index], games[target]] = [games[target], games[index]];
+    GAMES_CATALOG.splice(0, GAMES_CATALOG.length, ...games);
+    render();
+    return [...games];
+  }
+
+  function createPreviewCard(game) { return buildCard({ ...game }, handlers); }
+
+  function setGames(replacement) {
+    if (!Array.isArray(replacement)) return;
+    games.splice(0, games.length, ...replacement.map((game) => ({
+      acts: [], orbitColor: '#EC4899', orbitRadius: 240, orbitSpeed: 0.2, bodyRadius: 12,
+      status: 'En préparation', filterKey: 'prototype', ...game,
+      id: String(game.id), title: String(game.title || 'Projet sans titre')
+    })));
+    GAMES_CATALOG.splice(0, GAMES_CATALOG.length, ...games);
+    render();
+  }
 
   function openGame(game) {
     if (!game) return;
@@ -374,5 +415,5 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
   }
 
   render();
-  return { addPublishedGame, removePublishedGame, updateGame, getGames, setUnlocked, render, openGame };
+  return { addPublishedGame, removePublishedGame, updateGame, getGames, setGames, moveProject, createPreviewCard, setUnlocked, render, openGame };
 }

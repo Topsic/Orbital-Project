@@ -1,6 +1,6 @@
 const root = document.documentElement;
-// V2 ignore les anciens réglages « Rose : Off » afin que le rose soit bien le premier thème affiché.
-const THEME_KEY = 'orbital_theme_v2';
+// Le thème spatial sombre est l'apparence par défaut; le thème rose reste sélectionnable.
+const THEME_KEY = 'orbital_theme_v3';
 
 function setupNavigationFallback() {
   const tabs = [...document.querySelectorAll('.nav-tab[data-tab]')];
@@ -31,7 +31,7 @@ function setupTheme() {
   const label = document.getElementById('theme-label');
   if (!button) return;
   const saved = localStorage.getItem(THEME_KEY);
-  const theme = saved === 'space' ? 'space' : 'rose';
+  const theme = saved === 'rose' ? 'rose' : 'space';
   root.dataset.theme = theme;
   const sync = () => {
     const rose = root.dataset.theme === 'rose';

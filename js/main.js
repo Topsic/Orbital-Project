@@ -2,6 +2,7 @@
 import { initPrivacy, readConsentedItem, writeConsentedItem } from './core/privacy.js';
 import { toggleAudio, setAudioEnabled, playUiTick } from './core/audio.js';
 import { initShowcaseView } from './ui/showcase-view.js';
+import { initProjectStore } from './data/project-store.js';
 
 const AUDIO_PREF_KEY = 'orbital_audio_enabled';
 
@@ -51,7 +52,7 @@ function fallbackPrivacyModal() {
   });
 }
 
-const BUILD = '5';
+const BUILD = '6';
 
 // Réglages de confort transmis au moteur audio spatial lorsqu'il les expose.
 function applyShipAudioComfort() {
@@ -76,6 +77,9 @@ function showUniverseError(err) {
 }
 
 async function bootstrap() {
+  if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+    navigator.serviceWorker.register(new URL('../service-worker.js', import.meta.url)).catch((error) => console.warn('Installation de l’application hors ligne indisponible.', error));
+  }
   const { initHeroHand3D } = await import(`./scenes/hero-hand-3d.js?v=${BUILD}`);
   const { initSpaceUniverse } = await import(`./scenes/space-universe.js?v=${BUILD}`).catch((err) => {
     console.error('space-universe.js : chargement impossible', err);
@@ -172,6 +176,10 @@ async function bootstrap() {
     }
   }
 
+  // Charge le catalogue distant avant de construire la Vitrine; sans configuration/réseau,
+  // l'adaptateur conserve automatiquement le catalogue local de secours.
+  const projectStore = await initProjectStore();
+
   let vaultController = null;
   showcaseController = initShowcaseView({
     onFocusPlanet3D() {
@@ -184,20 +192,43 @@ async function bootstrap() {
 
   if (initVaultView) {
     vaultController = initVaultView({
-      onUnlockChange(isOpen) {
-        showcaseController.setUnlocked(isOpen);
-      },
-      onPublishConcept(concept) {
-        showcaseController.addPublishedGame(concept);
+      remoteEnabled: projectStore.enabled,
+      authSignIn: projectStore.signIn,
+      authSignOut: projectStore.signOut,
+      onUploadProjectMedia: projectStore.uploadProjectMedia,
+      onCatalogLoaded(projects) {
+        showcaseController.setGames(projects);
         if (spaceScene) spaceSceneDirty = true;
       },
-      onDeleteConcept(concept) {
+      onMoveProject(id, direction) {
+        const ordered = showcaseController.moveProject(id, direction);
+        if (spaceScene) spaceSceneDirty = true;
+        return ordered;
+      },
+      async onReorderProjects(orderedProjects) {
+        if (projectStore.enabled) await Promise.all(orderedProjects.map((game, index) => projectStore.upsertProject({ ...game, sortOrder: index })));
+      },
+      onPreviewConcept(game) {
+        return showcaseController.createPreviewCard(game);
+      },
+      async onPublishConcept(concept, { localOnly = false } = {}) {
+        showcaseController.addPublishedGame(concept);
+        if (spaceScene) spaceSceneDirty = true;
+        if (projectStore.enabled && !localOnly) await projectStore.upsertProject(concept);
+      },
+      async onDeleteConcept(concept) {
+        if (projectStore.enabled) await projectStore.deleteProject(concept.id);
         showcaseController.removePublishedGame(concept);
         if (spaceScene) spaceSceneDirty = true;
       },
-      onUpdateConcept(id, patch) {
+      async onUpdateConcept(id, patch, { localOnly = false } = {}) {
         showcaseController.updateGame(id, patch);
         if (spaceScene && typeof spaceScene.syncProject === 'function') spaceScene.syncProject(id, patch);
+        if (spaceScene) spaceSceneDirty = true;
+        if (projectStore.enabled && !localOnly) {
+          const game = showcaseController.getGames().find((item) => String(item.id) === String(id));
+          if (game) await projectStore.upsertProject(game);
+        }
       },
       getGames() {
         return showcaseController.getGames();
