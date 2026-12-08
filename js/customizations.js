@@ -53,59 +53,6 @@ const IDES = new Set(['vscode','vs code','visual studio','intellij','pycharm','w
 const split = (value) => String(value || '').split(/[,;|]/).map((x) => x.trim()).filter(Boolean);
 const norm = (value) => value.trim().toLowerCase();
 
-const SEED_PROJECTS = [
-  { title: 'Serveurs & Mods Minecraft', genre: 'Aventure multijoueur', summary: 'Hébergement et configuration de serveurs moddés, avec Cobblemon, Forge 1.20.1 et écrans web interactifs en jeu.', detail: 'Mise en place d’environnements stables, compatibilité des mods et équilibrage de l’expérience communautaire.', stack: ['Minecraft Forge 1.20.1','Cobblemon','WebDisplays','MCEF'], systems: ['Minecraft Java','Forge 1.20.1'], tools: ['Cobblemon','WebDisplays','MCEF'], color: '#f4a261' },
-  { title: 'Bot Discord UID Genshin', genre: 'Bot communautaire', summary: 'Consultation rapide des profils et personnages Genshin Impact à partir d’un UID, directement dans Discord.', detail: 'Recherche d’UID et présentation lisible des informations de profil pour les sessions entre amis ou en communauté.', stack: ['Discord','API Genshin Impact','UID'], systems: ['Discord'], tools: ['Discord API'], color: '#8b7cf6' },
-  { title: 'Catalogue Builds Genshin', genre: 'Site web', summary: 'Catalogue visuel des personnages, équipements recommandés et orientations de gameplay de Genshin Impact.', detail: 'Fiches modulaires, consultation rapide et comparaison des builds au fil des ajouts de personnages.', stack: ['HTML','CSS','JavaScript','Builds de personnages'], languages: ['HTML','CSS','JavaScript'], systems: ['Web'], color: '#39bde8' },
-  { title: 'Velox', genre: 'Prototype FPS', summary: 'Prototype inspiré de la précision de Valorant et de la mobilité d’Overwatch 2, développé avec Unreal Engine 4.27.2.', detail: 'Prototypage des sensations de tir, des déplacements rapides et des capacités de mobilité aérienne.', stack: ['Unreal Engine 4.27.2','Blueprints','FPS'], systems: ['Unreal Engine 4.27.2'], tools: ['Unreal Engine 4.27.2','Blueprints'], color: '#f26b74' },
-  { title: 'The Legends of Souls', genre: 'Action RPG 2D', summary: 'Action RPG en vue de dessus, en C++ et Qt Creator, avec menus, contrôles clavier et affrontements de boss.', detail: 'Architecture MVC, menu principal et pause, gestion audio et sprites de boss.', stack: ['C++','Qt Creator','MVC','Sprites 2D'], languages: ['C++'], systems: ['Desktop'], tools: ['Qt Creator'], color: '#bf78e6' },
-  { title: 'Super-Héros & Parkour Roblox', genre: 'Action / parkour', summary: 'Jeu Roblox avec balancement, wall-running, arbre de compétences et plusieurs zones à explorer.', detail: 'Prototype construit avec Roblox Studio et workflow d’itération assisté par Claude Pro, Claude Code et MCP.', stack: ['Luau','Roblox Studio','Claude Code','MCP'], languages: ['Luau'], systems: ['Roblox'], tools: ['Roblox Studio','Claude Pro','Claude Code','MCP'], color: '#49c8a4' },
-  { title: 'Yoko', genre: 'Assistant IA desktop', summary: 'Assistant IA local sur Windows et compagnon HUD flottant, avec mascotte renard personnalisable.', detail: 'C# WinForms, interface HTML/CSS, raccourci Ctrl+Space, système d’XP, capture d’écran et historique local unifié.', stack: ['C#','HTML','CSS','Windows','WinForms'], languages: ['C#','HTML','CSS'], systems: ['Windows'], tools: ['WinForms'], color: '#ed86b7' },
-  { title: 'Modules Roblox modulaires', genre: 'Piste à explorer · outils créateurs', summary: 'Suite de modules Luau configurables : parkour, balancement, arbre de compétences, inventaire et effets cartoon.', detail: 'Piste de création de systèmes réutilisables et documentés pour les créateurs Roblox.', stack: ['Luau','Roblox Studio','Parkour','Inventaire'], languages: ['Luau'], systems: ['Roblox'], tools: ['Roblox Studio'], color: '#64c7a3', idea: true },
-  { title: 'Companion desktop pour joueurs', genre: 'Piste à explorer · utilitaire', summary: 'Petit compagnon bureau ou HUD pour raccourcis, suivi de sessions, notes et fiches de jeu.', detail: 'Idée de MVP Windows à cadrer : overlay léger, raccourcis globaux et sauvegarde locale.', stack: ['Windows','HUD','Raccourcis clavier'], systems: ['Windows'], color: '#f2a2bd', idea: true },
-  { title: 'Sites vitrines interactifs', genre: 'Piste à explorer · création web', summary: 'Sites vitrines animés et personnalisés pour studios indépendants, créateurs et projets créatifs.', detail: 'Animations au scroll, cartes filtrables, identité visuelle forte et univers interactif.', stack: ['HTML','CSS','JavaScript','WebGL'], languages: ['HTML','CSS','JavaScript'], systems: ['Web'], color: '#5bbfe7', idea: true },
-  { title: 'Bot Discord gaming', genre: 'Piste à explorer · communauté', summary: 'Bot pratique pour rechercher profils, builds et informations de jeu, avec commandes rapides et rappels.', detail: 'Conception des commandes, affichage des réponses, gestion des erreurs, cache et limitation du débit.', stack: ['Discord','API','Communauté gaming'], systems: ['Discord'], tools: ['Discord API'], color: '#9a8be9', idea: true },
-  { title: 'Mini-jeu web arcade', genre: 'Piste à explorer · jeu navigateur', summary: 'Jeu d’arcade court et rejouable, jouable dans le navigateur et intégrable à Orbital Project ou itch.io.', detail: 'Boucle de jeu en 30 secondes, score, écran de fin, bouton rejouer, particules et audio.', stack: ['HTML','CSS','JavaScript','Navigateur','itch.io'], languages: ['HTML','CSS','JavaScript'], systems: ['Web','itch.io'], color: '#f1bd55', idea: true }
-];
-
-function makeProjectCard(project) {
-  const card = document.createElement('article');
-  card.className = 'game-card';
-  card.dataset.seedProject = 'true';
-  if (project.languages) card.dataset.languages = project.languages.join(', ');
-  if (project.systems) card.dataset.systems = project.systems.join(', ');
-  if (project.tools) card.dataset.ides = project.tools.join(', ');
-  card.style.setProperty('--accent', project.color);
-  const top = document.createElement('div'); top.className = 'game-card__top';
-  const code = document.createElement('span'); code.className = 'game-card__code'; code.textContent = project.idea ? 'PISTE' : 'ORBITAL';
-  const badge = document.createElement('span'); badge.className = `badge${project.idea ? ' badge--pink' : ' badge--yellow'}`; badge.textContent = project.idea ? 'À explorer' : 'Projet';
-  top.append(code, badge);
-  const head = document.createElement('div'); head.className = 'game-card__head';
-  const planet = document.createElement('span'); planet.className = 'game-card__planet'; planet.setAttribute('aria-hidden','true');
-  const heading = document.createElement('div');
-  const name = document.createElement('h3'); name.className = 'game-card__title'; name.textContent = project.title;
-  const genre = document.createElement('p'); genre.className = 'game-card__genre'; genre.textContent = project.genre;
-  heading.append(name, genre); head.append(planet, heading);
-  const summary = document.createElement('p'); summary.className = 'game-card__summary'; summary.textContent = project.summary;
-  const details = document.createElement('details'); details.className = 'project-card-details';
-  const summaryEl = document.createElement('summary'); summaryEl.textContent = 'En savoir plus';
-  const detailText = document.createElement('p'); detailText.textContent = project.detail;
-  details.append(summaryEl, detailText);
-  const tags = document.createElement('ul'); tags.className = 'game-card__tags';
-  project.stack.forEach((item) => { const li = document.createElement('li'); li.className = 'game-card__tag game-card__tag--stack'; li.textContent = item; tags.append(li); });
-  card.append(top, head, summary, details, tags);
-  return card;
-}
-
-function ensureSeedProjects(grid) {
-  const currentTitles = new Set([...grid.querySelectorAll('.game-card__title')].map((el) => el.textContent.trim().toLocaleLowerCase('fr')));
-  const fragment = document.createDocumentFragment();
-  SEED_PROJECTS.forEach((project) => {
-    if (!currentTitles.has(project.title.toLocaleLowerCase('fr'))) fragment.append(makeProjectCard(project));
-  });
-  if (fragment.childNodes.length) grid.append(fragment);
-}
-
 function valuesFor(card, key) {
   const attrNames = key === 'language' ? ['data-languages','data-language'] : key === 'system' ? ['data-systems','data-system','data-platform'] : ['data-ides','data-ide','data-tools'];
   const explicit = attrNames.flatMap((attr) => split(card.getAttribute(attr)));
@@ -185,8 +132,7 @@ function setupProjectFilters() {
     grid.querySelectorAll('.filter-option input').forEach((input) => { input.checked = false; });
     apply();
   });
-  new MutationObserver(() => { ensureSeedProjects(grid); rebuildOptions(); }).observe(grid, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-languages','data-language','data-systems','data-system','data-platform','data-ides','data-ide','data-tools'] });
-  ensureSeedProjects(grid);
+  new MutationObserver(rebuildOptions).observe(grid, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-languages','data-language','data-systems','data-system','data-platform','data-ides','data-ide','data-tools'] });
   rebuildOptions();
 }
 

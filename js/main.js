@@ -111,6 +111,7 @@ async function bootstrap() {
   }
 
   let spaceScene = null;
+  let spaceSceneDirty = false;
   let activeView = 'manifeste';
   let showcaseController = null;
 
@@ -134,6 +135,13 @@ async function bootstrap() {
     });
 
     syncHeroCanvas(targetView);
+
+    // Les projets créés/supprimés au Coffre sont réinjectés dans la scène à la prochaine ouverture.
+    if (targetView === 'univers' && spaceScene && spaceSceneDirty) {
+      spaceScene.destroy();
+      spaceScene = null;
+      spaceSceneDirty = false;
+    }
 
     if (targetView === 'univers' && !spaceScene) {
       // On attend que le panneau soit affiché pour que le canvas ait une taille réelle.
@@ -181,12 +189,15 @@ async function bootstrap() {
       },
       onPublishConcept(concept) {
         showcaseController.addPublishedGame(concept);
+        if (spaceScene) spaceSceneDirty = true;
       },
       onDeleteConcept(concept) {
         showcaseController.removePublishedGame(concept);
+        if (spaceScene) spaceSceneDirty = true;
       },
       onUpdateConcept(id, patch) {
         showcaseController.updateGame(id, patch);
+        if (spaceScene && typeof spaceScene.syncProject === 'function') spaceScene.syncProject(id, patch);
       },
       getGames() {
         return showcaseController.getGames();

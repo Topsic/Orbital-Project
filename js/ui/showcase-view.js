@@ -6,13 +6,13 @@ import { ROADMAP_PHASES, getProgress, getDoneList, buildTutorial } from '../data
 
 const FILTERS = [
   { key: 'all', label: 'Tous' },
-  { key: 'production', label: 'Productions' },
-  { key: 'prototype', label: 'Prototypes' },
-  { key: 'archive', label: 'Archives' }
+  { key: 'Disponible', label: 'Disponible' },
+  { key: 'En préparation', label: 'En préparation' },
+  { key: 'En pause', label: 'En pause' }
 ];
 
-export const STATUSES = ['Disponible', 'En préparation', 'En pause', 'Archivé'];
-const STATUS_BADGE = { 'Disponible': 'badge--green', 'En préparation': 'badge--pink', 'En pause': 'badge--violet', 'Archivé': 'badge--yellow' };
+export const STATUSES = ['Disponible', 'En préparation', 'En pause', 'Indisponible'];
+const STATUS_BADGE = { 'Disponible': 'badge--green', 'En préparation': 'badge--pink', 'En pause': 'badge--violet', 'Indisponible': 'badge--yellow', 'Archivé': 'badge--yellow' };
 const EDITABLE = ['done', 'title', 'status', 'filterKey', 'genre', 'stack', 'tagline', 'repoUrl', 'acts'];
 
 function progressBar(pct, label) {
@@ -50,17 +50,18 @@ function renderRoadmap(body, game, handlers) {
   const pct = getProgress(game);
   const done = new Set(getDoneList(game));
   const unlocked = handlers.isUnlocked();
-  body.appendChild(createEl('h4', { className: 'fiche__heading', text: `Feuille de route : ${pct} %` }));
-  body.appendChild(progressBar(pct, `Avancement de ${game.title}`));
+  body.appendChild(createEl('h4', { className: 'fiche__heading', text: unlocked ? `Feuille de route · ${pct} %` : 'Feuille de route' }));
+  if (unlocked) body.appendChild(progressBar(pct, `Avancement de ${game.title}`));
   body.appendChild(createEl('p', { className: 'roadmap__hint', text: unlocked
     ? 'Cochez une phase terminée : le pourcentage se met à jour partout (carte, planète, Univers 3D).'
-    : 'Déverrouillez le Coffre pour cocher les phases et accéder au tutoriel Claude Code.' }));
+    : 'Consultez les étapes prévues pour ce projet. Connectez-vous au Coffre pour gérer son avancement et ouvrir le tutoriel.' }));
   const list = createEl('ol', { className: 'roadmap' });
   ROADMAP_PHASES.forEach((ph, i) => {
-    const cb = createEl('input', { attrs: { type: 'checkbox', id: `rm-${game.id}-${i}`, disabled: !unlocked, checked: done.has(i) } });
-    cb.checked = done.has(i);
+    const isDone = unlocked && done.has(i);
+    const cb = createEl('input', { attrs: { type: 'checkbox', id: `rm-${game.id}-${i}`, disabled: !unlocked, checked: isDone } });
+    cb.checked = isDone;
     cb.addEventListener('change', () => { playUiTick(); handlers.onToggleStep(game, i, cb.checked); });
-    list.appendChild(createEl('li', { className: `roadmap__item${done.has(i) ? ' is-done' : ''}`, children: [
+    list.appendChild(createEl('li', { className: `roadmap__item${isDone ? ' is-done' : ''}`, children: [
       cb,
       createEl('label', { attrs: { for: `rm-${game.id}-${i}` }, children: [
         createEl('strong', { text: `${i + 1}. ${ph.title}` }),
@@ -164,6 +165,9 @@ function buildCard(game, handlers) {
     attrs: { tabindex: '-1' }
   });
   card.style.setProperty('--accent', accent);
+  if (Array.isArray(game.languages)) card.dataset.languages = game.languages.join(', ');
+  if (Array.isArray(game.systems)) card.dataset.systems = game.systems.join(', ');
+  if (Array.isArray(game.tools)) card.dataset.ides = game.tools.join(', ');
 
   const tags = [
     game.stack && createEl('li', { className: 'game-card__tag game-card__tag--stack', text: game.stack }),
@@ -193,7 +197,7 @@ function buildCard(game, handlers) {
   });
   planet.addEventListener('click', () => { playUiTick(); handlers.onFocusPlanet3D?.(game); });
 
-  card.append(
+  const cardContent = [
     createEl('div', { className: 'game-card__top', children: [
       createEl('span', { className: 'game-card__code', text: game.code || 'PRJ-??' }),
       createEl('span', { className: `badge ${STATUS_BADGE[game.status] || ''}`.trim(), text: game.status || 'Projet' })
@@ -205,21 +209,32 @@ function buildCard(game, handlers) {
         createEl('p', { className: 'game-card__genre', text: game.genre || '' })
       ] })
     ] }),
-    createEl('p', { className: 'game-card__summary', text: game.tagline || '' }),
-    createEl('div', { className: 'game-card__progress', children: [
+    createEl('p', { className: 'game-card__summary', text: game.tagline || '' })
+  ];
+  if (handlers.isUnlocked()) {
+    cardContent.push(createEl('div', { className: 'game-card__progress', children: [
       createEl('span', { className: 'game-card__progress-label', text: `Avancement ${getProgress(game)} %` }),
       progressBar(getProgress(game), `Avancement de ${game.title}`)
-    ] }),
+    ] }));
+  }
+  cardContent.push(
     createEl('ul', { className: 'game-card__tags', children: tags }),
     createEl('div', { className: 'game-card__actions', children: [inspect, planet] }),
     fiche
   );
+  card.append(...cardContent);
   return card;
 }
 
 export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapChange } = {}) {
   const grid = document.getElementById('vitrine-grid');
+  const root = document.documentElement;
+  root.classList.add('vault-locked');
   const games = [...GAMES_CATALOG];
+  // Migration de l'ancien statut : « Archivé » devient désormais « Indisponible ».
+  games.forEach((game) => {
+    if (game.status === 'Archivé') game.status = 'Indisponible';
+  });
   let activeFilter = 'all';
   let unlocked = false;
   const handlers = {
@@ -247,6 +262,7 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
 
   function setUnlocked(value) {
     unlocked = Boolean(value);
+    root.classList.toggle('vault-locked', !unlocked);
     render();
   }
 
@@ -277,7 +293,8 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
     if (!grid) return;
     clearElement(grid);
     games
-      .filter((g) => activeFilter === 'all' || g.filterKey === activeFilter)
+      .filter((g) => g.status !== 'Indisponible' && g.status !== 'Archivé')
+      .filter((g) => activeFilter === 'all' || g.status === activeFilter)
       .forEach((g, i) => {
         const card = buildCard(g, handlers);
         card.style.animationDelay = `${Math.min(i * 60, 480)}ms`;
@@ -311,6 +328,7 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
       code: concept.code || `PRJ-${String(games.length + 1).padStart(2, '0')}`,
       title: String(concept.title || 'Concept sans titre')
     };
+    if (created.status === 'Archivé') created.status = 'Indisponible';
     games.push(created);
     // Le catalogue partagé alimente aussi l'Univers 3D (planète au prochain chargement de la scène)
     if (!GAMES_CATALOG.some((g) => g.id === id)) GAMES_CATALOG.push(created);
@@ -327,9 +345,18 @@ export function initShowcaseView({ onOpenFourActs, onFocusPlanet3D, onRoadmapCha
       } else if (k === 'done') {
         if (Array.isArray(patch.done)) g.done = getDoneList({ done: patch.done });
       } else {
-        g[k] = String(patch[k]);
+        const value = String(patch[k]);
+        if (k === 'status') g[k] = value === 'Archivé' ? 'Indisponible' : value;
+        else g[k] = value;
       }
     });
+    const shared = GAMES_CATALOG.find((item) => String(item.id) === String(id));
+    if (shared) {
+      EDITABLE.forEach((k) => {
+        if (!(k in patch) || patch[k] === undefined || patch[k] === null) return;
+        shared[k] = k === 'status' && patch[k] === 'Archivé' ? 'Indisponible' : patch[k];
+      });
+    }
     render();
   }
 
