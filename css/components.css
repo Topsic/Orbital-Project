@@ -217,6 +217,7 @@
   background: var(--paper); border: 3px solid var(--ink); border-radius: 999px; padding: .2rem .8rem .2rem .3rem;
   box-shadow: 3px 3px 0 var(--ink); will-change: transform;
 }
+.planet-label[hidden] { display: none !important; }
 .planet-label::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--planet); border: 2px solid var(--ink); }
 .planet-label::after {
   content: ""; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; margin-left: -6px;
@@ -226,10 +227,21 @@
 .planet-label__name { order: 1; margin-left: .1rem; }
 .planet-label:hover, .planet-label.is-target { background: var(--sky); }
 
-.hud-destinations {
-  position: absolute; z-index: 12; left: 1rem; top: 4.2rem; display: grid; gap: .4rem; max-width: 250px;
-  background: rgba(9,11,30,.9); border: var(--stroke) solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-m); padding: .7rem;
+.hud-destinations-toggle {
+  position: absolute; z-index: 14; left: 1rem; top: 4.2rem;
+  display: grid; place-items: center; width: 2.7rem; height: 2.7rem;
+  border: 3px solid var(--ink); border-radius: 12px; background: var(--sky); color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink); cursor: pointer;
+  font: 900 1.8rem/1 var(--font-display); transition: transform .16s var(--pop-ease), background .16s;
 }
+.hud-destinations-toggle:hover { transform: translateY(-2px) rotate(-3deg); background: var(--paper); }
+.hud-destinations-toggle:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+.hud-destinations {
+  position: absolute; z-index: 12; left: 1rem; top: 7.3rem; display: grid; gap: .4rem; max-width: 250px;
+  max-height: min(68vh, 560px); overflow-y: auto; overscroll-behavior: contain;
+  background: rgba(9,11,30,.94); border: var(--stroke) solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-m); padding: .7rem;
+}
+.hud-destinations[hidden] { display: none !important; }
 .hud-destinations__title { font-family: var(--font-display); letter-spacing: .08em; color: var(--sky); font-size: 1.1rem; }
 .hud-destinations__btn {
   display: flex; align-items: center; gap: .5rem; cursor: pointer; text-align: left;
@@ -237,6 +249,7 @@
   background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius-s); box-shadow: 2px 2px 0 var(--ink); padding: .3rem .6rem;
   transition: transform .18s var(--pop-ease), background .15s;
 }
+.hud-destinations__btn[hidden] { display: none !important; }
 .hud-destinations__btn:hover { transform: translate(-1px,-2px) rotate(-1deg); background: var(--sky); }
 .hud-destinations__btn.is-active { background: var(--blue); }
 .hud-destinations__dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
@@ -257,7 +270,8 @@
   color: var(--paper); background: rgba(4,5,10,.7); border-radius: 999px; padding: .25rem .9rem;
 }
 @media (max-width: 760px) {
-  .hud-destinations { top: auto; bottom: 8.5rem; left: .5rem; max-width: 190px; padding: .4rem; }
+  .hud-destinations-toggle { top: 3.6rem; left: .55rem; width: 2.5rem; height: 2.5rem; }
+  .hud-destinations { top: 6.5rem; bottom: auto; left: .55rem; max-width: min(250px, calc(100vw - 1.1rem)); max-height: min(55vh, 420px); padding: .4rem; }
   .hud-destinations__btn { font-size: .78rem; padding: .2rem .4rem; }
   .hud-help { display: none; }
   .hud-arrival { right: .5rem; left: .5rem; max-width: none; top: 3.6rem; }
@@ -274,6 +288,15 @@
 .planet-label { font-size: 1rem; }
 
 /* ---- Coffre ---- */
+.vault-sessionbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: .85rem 1rem; background: var(--bg-panel); color: var(--paper);
+  border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-m);
+}
+.vault-sessionbar__identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.vault-sessionbar__identity > div { display: grid; line-height: 1.25; }
+.vault-sessionbar__identity > div span { font-size: .88rem; opacity: .85; }
+.vault-sessionbar .status-led { flex: none; background: var(--green); box-shadow: 0 0 12px var(--green); }
 .vault-grid { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .vault-card.vault-panel { max-width: none; display: grid; gap: .9rem; }
 .vault-field { display: grid; gap: .3rem; }
@@ -309,6 +332,8 @@
 .progress__fill { height: 100%; width: 0; background: var(--sky); border-right: 3px solid var(--ink); transition: width .5s var(--pop-ease); }
 .progress__fill[style*="width: 0%"], .progress__fill[style*="width:0%"] { border-right-width: 0; }
 .game-card__progress { display: grid; gap: .3rem; margin: .2rem 0 .5rem; }
+html.vault-locked #vitrine-grid .game-card__progress,
+html.vault-locked #vitrine-grid .game-card__fiche .progress { display: none !important; }
 .game-card__progress-label { font-family: var(--font-mono); font-size: .75rem; font-weight: 700; }
 .roadmap { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .5rem; }
 .roadmap__item { display: flex; gap: .7rem; align-items: flex-start; background: var(--paper-dim); border: 3px solid var(--ink); border-radius: var(--radius-m); padding: .55rem .75rem; }
@@ -344,3 +369,4 @@
 .hud-info__hint { font-size: .85rem; font-weight: 600; }
 .planet-label__pct { order: 3; font-family: var(--font-mono); font-size: .65rem; font-weight: 700; color: #4b2fb0; }
 @media (max-width: 760px) { .hud-info { left: .5rem; right: .5rem; width: auto; bottom: 5.2rem; } }
+

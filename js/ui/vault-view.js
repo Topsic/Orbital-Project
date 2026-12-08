@@ -328,7 +328,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     const createForm = createEl('form', { className: 'vault-form', attrs: { novalidate: true }, children: [
       field('Nom du projet', titleInput, 'vault-title'),
       field('Votre idée', ideaInput, 'vault-idea'),
-      createEl('div', { className: 'vault-field-row', children: [field('Genre', genreSelect, 'vault-genre'), field('Technologie', stackInput, 'vault-stack'), field('Catégorie', catSelect, 'vault-category')] }),
+      createEl('div', { className: 'vault-field-row', children: [field('Genre', genreSelect, 'vault-genre'), field('Technologie', stackInput, 'vault-stack'), field('Type de projet', catSelect, 'vault-category')] }),
       stackList,
       createEl('div', { className: 'action-row', children: [createBtn] }),
       createFeedback
@@ -439,7 +439,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       if (!g) return;
       eTitle.value = g.title || '';
       eStatus.value = STATUSES.includes(g.status) ? g.status : STATUSES[1];
-      eCat.value = g.filterKey || 'prototype';
+      eCat.value = ['prototype', 'production', 'archive'].includes(g.filterKey) ? g.filterKey : 'prototype';
       eGenre.value = g.genre || '';
       eStack.value = g.stack || '';
       eRepo.value = g.repoUrl || '';
@@ -463,6 +463,13 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
         st.value = STATUSES.includes(g.status) ? g.status : STATUSES[1];
         st.addEventListener('change', () => {
           playUiTick();
+          if (st.value === 'Disponible' && !String(g.repoUrl || '').trim()) {
+            st.value = STATUSES.includes(g.status) ? g.status : 'En préparation';
+            eFeedback.classList.add('is-error');
+            eFeedback.textContent = `Ajoutez d’abord un lien Git HTTPS à « ${g.title} » avant de le marquer Disponible.`;
+            if (pickSelect.value === g.id) { eStatus.value = st.value; eRepo.focus(); }
+            return;
+          }
           applyPatch(g.id, { status: st.value });
           eFeedback.classList.remove('is-error');
           eFeedback.textContent = `« ${g.title} » est maintenant « ${st.value} » dans la Vitrine.`;
@@ -482,10 +489,11 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
 
     const editForm = createEl('form', { className: 'vault-form', attrs: { novalidate: true }, children: [
       createEl('h4', { className: 'vault-subtitle', text: 'Changer le statut en un clic' }),
+      createEl('p', { className: 'vault-note', text: 'Disponible : dépôt Git prêt et projet presque terminé. En préparation : développement en cours. En pause : projet temporairement suspendu. Indisponible : masqué de la Vitrine et des planètes, mais conservé dans le Coffre.' }),
       quickList,
       createEl('h4', { className: 'vault-subtitle', text: 'Modifier un projet en détail' }),
       field('Projet à modifier', pickSelect, 'vault-edit-pick'),
-      createEl('div', { className: 'vault-field-row', children: [field('Nom', eTitle, 'vault-edit-title'), field('Statut', eStatus, 'vault-edit-status'), field('Catégorie', eCat, 'vault-edit-cat')] }),
+      createEl('div', { className: 'vault-field-row', children: [field('Nom', eTitle, 'vault-edit-title'), field('Statut', eStatus, 'vault-edit-status'), field('Type de projet', eCat, 'vault-edit-cat')] }),
       createEl('div', { className: 'vault-field-row', children: [field('Genre', eGenre, 'vault-edit-genre'), field('Technologie', eStack, 'vault-edit-stack'), field('Lien du dépôt (https)', eRepo, 'vault-edit-repo')] }),
       field('Résumé affiché sur la carte', eTagline, 'vault-edit-tagline'),
       createEl('div', { className: 'vault-field-row', children: [field('Acte à modifier', eActPick, 'vault-edit-act'), field('Titre de l’acte', eActHead, 'vault-edit-act-head')] }),
@@ -502,6 +510,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       if (eTitle.value.trim().length < 3) { eFeedback.textContent = 'Le nom doit contenir au moins 3 caractères.'; eTitle.focus(); return; }
       const repo = eRepo.value.trim();
       if (repo && !/^https:\/\/[^\s]+$/i.test(repo)) { eFeedback.textContent = 'Le lien du dépôt doit commencer par https://'; eRepo.focus(); return; }
+      if (eStatus.value === 'Disponible' && !repo) { eFeedback.textContent = 'Ajoutez un lien Git HTTPS avant de marquer le projet Disponible.'; eRepo.focus(); return; }
       stashAct();
       playUiTick();
       applyPatch(g.id, {
@@ -546,8 +555,18 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     projectListEl = createEl('ul', { className: 'vault-projects' });
     storageNote = createEl('p', { className: 'vault-note' });
 
-    const lockBtn = createEl('button', { className: 'btn btn--utility btn--sm', text: 'Reverrouiller le coffre', attrs: { type: 'button' } });
+    const lockBtn = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Se déconnecter', attrs: { type: 'button', id: 'btn-vault-logout', 'aria-label': 'Se déconnecter et verrouiller le Coffre' } });
     lockBtn.addEventListener('click', () => { playUiTick(); lock(); });
+    const sessionBar = createEl('div', { className: 'vault-sessionbar', children: [
+      createEl('div', { className: 'vault-sessionbar__identity', children: [
+        createEl('span', { className: 'status-led is-on', attrs: { 'aria-hidden': 'true' } }),
+        createEl('div', { children: [
+          createEl('strong', { text: 'Session du Coffre active' }),
+          createEl('span', { text: 'Les projets et réglages sont synchronisés avec la Vitrine.' })
+        ] })
+      ] }),
+      lockBtn
+    ] });
 
     const wide = (el) => { el.classList.add('vault-panel--wide'); return el; };
     const panel = (title, intro, children) => createEl('section', { className: 'vault-card vault-panel', children: [
@@ -556,7 +575,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       ...children
     ] });
 
-    unlockedScreen.appendChild(createEl('div', { className: 'vault-grid', children: [
+    const vaultGrid = createEl('div', { className: 'vault-grid', children: [
       panel('Générateur d’idées', 'Tapez quelques notes en vrac : mots-clés, envies, personnages. Le générateur en tire trois concepts de jeu avec titre, mécanique et gag.', [
         field('Vos notes', notesInput, 'vault-notes'), createEl('div', { className: 'action-row', children: [ideasBtn] }), ideasOut
       ]),
@@ -566,7 +585,8 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
         createEl('div', { className: 'dice-row', children: [diceFace, diceText] }), createEl('div', { className: 'action-row', children: [diceBtn] })
       ]),
       panel('Mes projets', null, [projectListEl, storageNote])
-    ] }), createEl('div', { className: 'action-row', children: [lockBtn] }));
+    ] });
+    unlockedScreen.append(sessionBar, vaultGrid);
 
     renderProjectList();
     refreshEditor();

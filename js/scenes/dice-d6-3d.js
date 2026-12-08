@@ -1,11 +1,46 @@
 // atelier-orbital/js/scenes/dice-d6-3d.js
-import {
-  vec3,
-  rotateEuler,
-  projectPerspective,
-  computeDirectionalShade
-} from '../core/math3d.js';
-import { playDieBounce } from '../core/audio.js';
+// The dice renderer owns its tiny math helpers so a mismatch in the shared
+// projection convention cannot make the canvas silently render an empty frame.
+const vec3 = (x, y, z) => ({ x, y, z });
+
+function rotateEuler(v, rx, ry, rz) {
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  const y1 = v.y * cx - v.z * sx;
+  const z1 = v.y * sx + v.z * cx;
+  const x2 = v.x * cy + z1 * sy;
+  const z2 = -v.x * sy + z1 * cy;
+  return { x: x2 * cz - y1 * sz, y: x2 * sz + y1 * cz, z: z2 };
+}
+
+function projectPerspective(point, width, height, focalLength, cameraDistance) {
+  const depth = Math.max(1, cameraDistance + point.z);
+  const scale = focalLength / depth;
+  return { x: width * 0.5 + point.x * scale, y: height * 0.5 - point.y * scale, depth, scale };
+}
+
+function computeDirectionalShade(normal, light, ambient = 0.34) {
+  const nLength = Math.hypot(normal.x, normal.y, normal.z) || 1;
+  const lLength = Math.hypot(light.x, light.y, light.z) || 1;
+  const diffuse = Math.max(0, (normal.x * light.x + normal.y * light.y + normal.z * light.z) / (nLength * lLength));
+  return ambient + (1 - ambient) * diffuse;
+}
+
+let playDieBounce = () => {};
+import('../core/audio.js').then((audio) => {
+  if (typeof audio.playDieBounce === 'function') playDieBounce = audio.playDieBounce;
+}).catch(() => {});
+
+// Audio is only an accent: an audio-context restriction must never cancel a roll.
+function safePlayDieBounce(gain = 1) {
+  try {
+    const result = playDieBounce(gain);
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch (_) {
+    // Keep the visual dice animation working if audio is blocked or unavailable.
+  }
+}
 
 const CUBE_VERTICES = [
   vec3(-1, -1, -1),
@@ -27,6 +62,16 @@ const FACES = [
   { value: 4, indices: [0, 1, 5, 4], normal: vec3(0, -1, 0), uAxis: vec3(1, 0, 0), vAxis: vec3(0, 0, 1), pips: [[-0.46, -0.46], [0.46, -0.46], [-0.46, 0.46], [0.46, 0.46]] }
 ];
 
+// Pastel punchy palette façon cartoon : jaune beurre, ciel, corail, menthe et lilas.
+const FACE_COLORS = {
+  1: [255, 213, 68],
+  2: [93, 207, 245],
+  3: [255, 119, 153],
+  4: [116, 224, 151],
+  5: [255, 164, 75],
+  6: [174, 143, 245]
+};
+
 const TARGET_ROTATIONS = {
   1: { rx: 0.18, ry: -0.22, rz: 0.08 },
   2: { rx: 0.18, ry: Math.PI * 0.5 - 0.2, rz: 0.06 },
@@ -38,6 +83,7 @@ const TARGET_ROTATIONS = {
 
 export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
   const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Impossible de créer le contexte 2D du dé.');
   let width = 180;
   let height = 180;
   let dpr = 1;
@@ -51,7 +97,7 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
 
   let rolling = false;
   let rollStart = 0;
-  const rollDuration = 1150;
+  const rollDuration = 4400;
   let startRot = { rx, ry, rz };
   let endRot = { rx, ry, rz };
   let lastBounceIndex = -1;
@@ -78,11 +124,11 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
 
     const target = TARGET_ROTATIONS[nextVal];
     endRot = {
-      rx: target.rx + Math.PI * 4,
-      ry: target.ry + Math.PI * 6,
-      rz: target.rz + Math.PI * 2
+      rx: target.rx + Math.PI * 6,
+      ry: target.ry + Math.PI * 8,
+      rz: target.rz + Math.PI * 4
     };
-    playDieBounce(1);
+    safePlayDieBounce(1);
     return nextVal;
   }
 
@@ -101,7 +147,9 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
     if (rolling) {
       const elapsed = now - rollStart;
       const t = Math.min(1, elapsed / rollDuration);
-      const ease = 1 - Math.pow(1 - t, 3);
+      const ease = t < 0.5
+        ? 4 * t * t * t
+        : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
       rx = startRot.rx + (endRot.rx - startRot.rx) * ease;
       ry = startRot.ry + (endRot.ry - startRot.ry) * ease;
@@ -110,10 +158,10 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
 
       if (t >= 0.45 && lastBounceIndex < 1) {
         lastBounceIndex = 1;
-        playDieBounce(0.55);
+        safePlayDieBounce(0.55);
       } else if (t >= 0.78 && lastBounceIndex < 2) {
         lastBounceIndex = 2;
-        playDieBounce(0.28);
+        safePlayDieBounce(0.28);
       }
 
       if (t >= 1) {
@@ -127,7 +175,9 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
         }
       }
     } else {
-      ry += 0.004;
+      // Idle douce : le dé reste vivant et légèrement flottant dès l'ouverture de l'onglet.
+      ry += 0.005;
+      bounceY = 3 + Math.sin(now * 0.0017) * 3;
     }
 
     ctx.save();
@@ -184,14 +234,16 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
 
     for (const item of visibleFaces) {
       const { face, pts, shade } = item;
-      const r = Math.round(188 + shade * 56);
-      const g = Math.round(183 + shade * 58);
-      const b = Math.round(174 + shade * 60);
+      const base = FACE_COLORS[face.value];
+      const brightness = 0.62 + 0.38 * shade;
+      const rgb = base.map((channel) => Math.min(255, Math.round(channel * brightness + 255 * shade * 0.08)));
 
-      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-      ctx.strokeStyle = '#111215';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+      ctx.strokeStyle = '#241b34';
+      ctx.lineWidth = 3.2;
       ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(41, 24, 54, 0.18)';
+      ctx.shadowBlur = 3;
 
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
@@ -200,6 +252,15 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
       }
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Petit reflet peint à la main sur l'arête supérieure, comme un cel cartoon.
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.strokeStyle = 'rgba(255,255,255,0.76)';
+      ctx.lineWidth = 1.7;
       ctx.stroke();
 
       const uRot = rotateEuler(face.uAxis, rx, ry, rz);
@@ -215,9 +276,13 @@ export function createDiceD6Scene(canvas, { onRollComplete } = {}) {
         const pipProj = projectPerspective(pipWorld, width, height, 420, 420);
         const pipRadius = Math.max(2.6, halfSize * 0.135 * pipProj.scale);
 
-        ctx.fillStyle = face.value === 1 ? '#E6482E' : '#111215';
+        ctx.fillStyle = face.value === 1 ? '#dd315b' : '#29213d';
         ctx.beginPath();
         ctx.arc(pipProj.x, pipProj.y, pipRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.76)';
+        ctx.beginPath();
+        ctx.arc(pipProj.x - pipRadius * 0.27, pipProj.y - pipRadius * 0.3, pipRadius * 0.24, 0, Math.PI * 2);
         ctx.fill();
       }
     }

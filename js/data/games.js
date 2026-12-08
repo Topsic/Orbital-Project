@@ -6,6 +6,9 @@ export const GAMES_CATALOG = [
     title: 'Kessler Protocol',
     status: 'Disponible',
     filterKey: 'production',
+    languages: ['C++'],
+    systems: ['Windows', 'Linux'],
+    tools: ['Unreal Engine 5.4'],
     stack: 'Unreal Engine 5.4 / C++',
     genre: 'Survie orbitale & récupération',
     orbitColor: '#E6482E',
@@ -63,6 +66,9 @@ export const GAMES_CATALOG = [
     title: 'Convoyeurs de Cérès',
     status: 'Disponible',
     filterKey: 'production',
+    languages: ['Luau'],
+    systems: ['Roblox'],
+    tools: ['Roblox Studio'],
     stack: 'Roblox Studio / Luau typé',
     genre: 'Logistique coopérative',
     orbitColor: '#F4F1EA',
@@ -120,6 +126,9 @@ export const GAMES_CATALOG = [
     title: 'Astrolabe Tactique',
     status: 'En préparation',
     filterKey: 'prototype',
+    languages: ['C++20'],
+    systems: ['Desktop'],
+    tools: ['Qt Creator', 'Qt 6'],
     stack: 'C++20 / Qt 6 Widgets',
     genre: 'Wargame naval & balistique',
     orbitColor: '#D9822B',
@@ -195,6 +204,9 @@ BallisticState stepRK4(const BallisticState& s, double dt, double drag) {
     title: 'Vélodrome Solis',
     status: 'En préparation',
     filterKey: 'prototype',
+    languages: ['C99'],
+    systems: ['Desktop'],
+    tools: ['Moteur Arcade Custom'],
     stack: 'Moteur Arcade Custom / C99',
     genre: 'Course antigravité arcade',
     orbitColor: '#4EA8DE',
@@ -259,7 +271,10 @@ float update_drift_charge(float current_charge, float slip_angle, float speed_ra
     code: 'PRJ-05',
     title: 'Cartographe WebGL',
     status: 'Disponible',
-    filterKey: 'archive',
+    filterKey: 'production',
+    languages: ['JavaScript', 'GLSL'],
+    systems: ['Web'],
+    tools: ['Three.js', 'WebGL 2'],
     stack: 'Three.js / WebGL 2 / GLSL',
     genre: 'Atlas stellaire interactif',
     orbitColor: '#8AC926',
@@ -310,5 +325,589 @@ float update_drift_charge(float current_charge, float slip_angle, float speed_ra
         wipCode: null
       }
     ]
+  },
+  // Projets du studio et pistes communiqués par la propriétaire.
+  {
+    "id": "serveurs-mods-minecraft",
+    "code": "PRJ-06",
+    "title": "Serveurs & Mods Minecraft",
+    "status": "En préparation",
+    "filterKey": "prototype",
+    "stack": "Minecraft Forge 1.20.1 / Cobblemon / WebDisplays / MCEF",
+    "genre": "Aventure multijoueur",
+    "orbitColor": "#f4a261",
+    "orbitRadius": 480,
+    "orbitSpeed": 0.1,
+    "bodyRadius": 10,
+    "tagline": "Hébergement et configuration de serveurs moddés, avec Cobblemon, Forge 1.20.1 et écrans web interactifs en jeu.",
+    "repoUrl": "",
+    "languages": [],
+    "systems": [
+      "Minecraft Java",
+      "Forge 1.20.1"
+    ],
+    "tools": [
+      "Cobblemon",
+      "WebDisplays",
+      "MCEF"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Présentation",
+        "copy": "Mise en place d’environnements stables, compatibilité des mods et équilibrage de l’expérience communautaire.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "Minecraft Forge 1.20.1"
+          },
+          {
+            "label": "Outil",
+            "value": "Cobblemon"
+          },
+          {
+            "label": "Outil",
+            "value": "WebDisplays"
+          },
+          {
+            "label": "Outil",
+            "value": "MCEF"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "bot-discord-uid-genshin",
+    "code": "PRJ-07",
+    "title": "Bot Discord UID Genshin",
+    "status": "En préparation",
+    "filterKey": "prototype",
+    "stack": "Discord / API Genshin Impact / UID",
+    "genre": "Bot communautaire",
+    "orbitColor": "#8b7cf6",
+    "orbitRadius": 526,
+    "orbitSpeed": 0.11800000000000001,
+    "bodyRadius": 12,
+    "tagline": "Consultation rapide des profils et personnages Genshin Impact à partir d’un UID, directement dans Discord.",
+    "repoUrl": "",
+    "languages": [],
+    "systems": [
+      "Discord"
+    ],
+    "tools": [
+      "Discord API"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Présentation",
+        "copy": "Recherche d’UID et présentation lisible des informations de profil pour les sessions entre amis ou en communauté.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "Discord"
+          },
+          {
+            "label": "Outil",
+            "value": "API Genshin Impact"
+          },
+          {
+            "label": "Outil",
+            "value": "UID"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "catalogue-builds-genshin",
+    "code": "PRJ-08",
+    "title": "Catalogue Builds Genshin",
+    "status": "En préparation",
+    "filterKey": "prototype",
+    "stack": "HTML / CSS / JavaScript / Builds de personnages",
+    "genre": "Site web",
+    "orbitColor": "#39bde8",
+    "orbitRadius": 572,
+    "orbitSpeed": 0.136,
+    "bodyRadius": 14,
+    "tagline": "Catalogue visuel des personnages, équipements recommandés et orientations de gameplay de Genshin Impact.",
+    "repoUrl": "",
+    "languages": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ],
+    "systems": [
+      "Web"
+    ],
+    "tools": [],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Présentation",
+        "copy": "Fiches modulaires, consultation rapide et comparaison des builds au fil des ajouts de personnages.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "HTML"
+          },
+          {
+            "label": "Outil",
+            "value": "CSS"
+          },
+          {
+            "label": "Outil",
+            "value": "JavaScript"
+          },
+          {
+            "label": "Outil",
+            "value": "Builds de personnages"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "velox",
+    "code": "PRJ-09",
+    "title": "Velox",
+    "status": "En préparation",
+    "filterKey": "prototype",
+    "stack": "Unreal Engine 4.27.2 / Blueprints / FPS",
+    "genre": "Prototype FPS",
+    "orbitColor": "#f26b74",
+    "orbitRadius": 618,
+    "orbitSpeed": 0.154,
+    "bodyRadius": 10,
+    "tagline": "Prototype inspiré de la précision de Valorant et de la mobilité d’Overwatch 2, développé avec Unreal Engine 4.27.2.",
+    "repoUrl": "",
+    "languages": [],
+    "systems": [
+      "Unreal Engine 4.27.2"
+    ],
+    "tools": [
+      "Unreal Engine 4.27.2",
+      "Blueprints"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Présentation",
+        "copy": "Prototypage des sensations de tir, des déplacements rapides et des capacités de mobilité aérienne.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "Unreal Engine 4.27.2"
+          },
+          {
+            "label": "Outil",
+            "value": "Blueprints"
+          },
+          {
+            "label": "Outil",
+            "value": "FPS"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "the-legends-of-souls",
+    "code": "PRJ-10",
+    "title": "The Legends of Souls",
+    "status": "En préparation",
+    "filterKey": "prototype",
+    "stack": "C++ / Qt Creator / MVC / Sprites 2D",
+    "genre": "Action RPG 2D",
+    "orbitColor": "#bf78e6",
+    "orbitRadius": 664,
+    "orbitSpeed": 0.1,
+    "bodyRadius": 12,
+    "tagline": "Action RPG en vue de dessus, en C++ et Qt Creator, avec menus, contrôles clavier et affrontements de boss.",
+    "repoUrl": "",
+    "languages": [
+      "C++"
+    ],
+    "systems": [
+      "Desktop"
+    ],
+    "tools": [
+      "Qt Creator"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Présentation",
+        "copy": "Architecture MVC, menu principal et pause, gestion audio et sprites de boss.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "C++"
+          },
+          {
+            "label": "Outil",
+            "value": "Qt Creator"
+          },
+          {
+            "label": "Outil",
+            "value": "MVC"
+          },
+          {
+            "label": "Outil",
+            "value": "Sprites 2D"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "super-heros-parkour-roblox",
+    "code": "PRJ-11",
+    "title": "Super-Héros & Parkour Roblox",
+    "status": "En préparation",
+    "filterKey": "prototype",
+    "stack": "Luau / Roblox Studio / Claude Code / MCP",
+    "genre": "Action / parkour",
+    "orbitColor": "#49c8a4",
+    "orbitRadius": 710,
+    "orbitSpeed": 0.11800000000000001,
+    "bodyRadius": 14,
+    "tagline": "Jeu Roblox avec balancement, wall-running, arbre de compétences et plusieurs zones à explorer.",
+    "repoUrl": "",
+    "languages": [
+      "Luau"
+    ],
+    "systems": [
+      "Roblox"
+    ],
+    "tools": [
+      "Roblox Studio",
+      "Claude Pro",
+      "Claude Code",
+      "MCP"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Présentation",
+        "copy": "Prototype construit avec Roblox Studio et workflow d’itération assisté par Claude Pro, Claude Code et MCP.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "Luau"
+          },
+          {
+            "label": "Outil",
+            "value": "Roblox Studio"
+          },
+          {
+            "label": "Outil",
+            "value": "Claude Code"
+          },
+          {
+            "label": "Outil",
+            "value": "MCP"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "yoko",
+    "code": "PRJ-12",
+    "title": "Yoko",
+    "status": "En préparation",
+    "filterKey": "prototype",
+    "stack": "C# / HTML / CSS / Windows / WinForms",
+    "genre": "Assistant IA desktop",
+    "orbitColor": "#ed86b7",
+    "orbitRadius": 756,
+    "orbitSpeed": 0.136,
+    "bodyRadius": 10,
+    "tagline": "Assistant IA local sur Windows et compagnon HUD flottant, avec mascotte renard personnalisable.",
+    "repoUrl": "",
+    "languages": [
+      "C#",
+      "HTML",
+      "CSS"
+    ],
+    "systems": [
+      "Windows"
+    ],
+    "tools": [
+      "WinForms"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Présentation",
+        "copy": "C# WinForms, interface HTML/CSS, raccourci Ctrl+Space, système d’XP, capture d’écran et historique local unifié.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "C#"
+          },
+          {
+            "label": "Outil",
+            "value": "HTML"
+          },
+          {
+            "label": "Outil",
+            "value": "CSS"
+          },
+          {
+            "label": "Outil",
+            "value": "Windows"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "modules-roblox-modulaires",
+    "code": "IDEA-01",
+    "title": "Modules Roblox modulaires",
+    "status": "En pause",
+    "filterKey": "prototype",
+    "stack": "Luau / Roblox Studio / Parkour / Inventaire",
+    "genre": "Piste à explorer · outils créateurs",
+    "orbitColor": "#64c7a3",
+    "orbitRadius": 802,
+    "orbitSpeed": 0.154,
+    "bodyRadius": 12,
+    "tagline": "Suite de modules Luau configurables : parkour, balancement, arbre de compétences, inventaire et effets cartoon.",
+    "repoUrl": "",
+    "languages": [
+      "Luau"
+    ],
+    "systems": [
+      "Roblox"
+    ],
+    "tools": [
+      "Roblox Studio"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Piste à explorer",
+        "copy": "Piste de création de systèmes réutilisables et documentés pour les créateurs Roblox.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "Luau"
+          },
+          {
+            "label": "Outil",
+            "value": "Roblox Studio"
+          },
+          {
+            "label": "Outil",
+            "value": "Parkour"
+          },
+          {
+            "label": "Outil",
+            "value": "Inventaire"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "companion-desktop-pour-joueurs",
+    "code": "IDEA-02",
+    "title": "Companion desktop pour joueurs",
+    "status": "En pause",
+    "filterKey": "prototype",
+    "stack": "Windows / HUD / Raccourcis clavier",
+    "genre": "Piste à explorer · utilitaire",
+    "orbitColor": "#f2a2bd",
+    "orbitRadius": 848,
+    "orbitSpeed": 0.1,
+    "bodyRadius": 14,
+    "tagline": "Petit compagnon bureau ou HUD pour raccourcis, suivi de sessions, notes et fiches de jeu.",
+    "repoUrl": "",
+    "languages": [],
+    "systems": [
+      "Windows"
+    ],
+    "tools": [],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Piste à explorer",
+        "copy": "Idée de MVP Windows à cadrer : overlay léger, raccourcis globaux et sauvegarde locale.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "Windows"
+          },
+          {
+            "label": "Outil",
+            "value": "HUD"
+          },
+          {
+            "label": "Outil",
+            "value": "Raccourcis clavier"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "sites-vitrines-interactifs",
+    "code": "IDEA-03",
+    "title": "Sites vitrines interactifs",
+    "status": "En pause",
+    "filterKey": "prototype",
+    "stack": "HTML / CSS / JavaScript / WebGL",
+    "genre": "Piste à explorer · création web",
+    "orbitColor": "#5bbfe7",
+    "orbitRadius": 894,
+    "orbitSpeed": 0.11800000000000001,
+    "bodyRadius": 10,
+    "tagline": "Sites vitrines animés et personnalisés pour studios indépendants, créateurs et projets créatifs.",
+    "repoUrl": "",
+    "languages": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ],
+    "systems": [
+      "Web"
+    ],
+    "tools": [],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Piste à explorer",
+        "copy": "Animations au scroll, cartes filtrables, identité visuelle forte et univers interactif.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "HTML"
+          },
+          {
+            "label": "Outil",
+            "value": "CSS"
+          },
+          {
+            "label": "Outil",
+            "value": "JavaScript"
+          },
+          {
+            "label": "Outil",
+            "value": "WebGL"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "bot-discord-gaming",
+    "code": "IDEA-04",
+    "title": "Bot Discord gaming",
+    "status": "En pause",
+    "filterKey": "prototype",
+    "stack": "Discord / API / Communauté gaming",
+    "genre": "Piste à explorer · communauté",
+    "orbitColor": "#9a8be9",
+    "orbitRadius": 940,
+    "orbitSpeed": 0.136,
+    "bodyRadius": 12,
+    "tagline": "Bot pratique pour rechercher profils, builds et informations de jeu, avec commandes rapides et rappels.",
+    "repoUrl": "",
+    "languages": [],
+    "systems": [
+      "Discord"
+    ],
+    "tools": [
+      "Discord API"
+    ],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Piste à explorer",
+        "copy": "Conception des commandes, affichage des réponses, gestion des erreurs, cache et limitation du débit.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "Discord"
+          },
+          {
+            "label": "Outil",
+            "value": "API"
+          },
+          {
+            "label": "Outil",
+            "value": "Communauté gaming"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
+  },
+  {
+    "id": "mini-jeu-web-arcade",
+    "code": "IDEA-05",
+    "title": "Mini-jeu web arcade",
+    "status": "En pause",
+    "filterKey": "prototype",
+    "stack": "HTML / CSS / JavaScript / Navigateur / itch.io",
+    "genre": "Piste à explorer · jeu navigateur",
+    "orbitColor": "#f1bd55",
+    "orbitRadius": 986,
+    "orbitSpeed": 0.154,
+    "bodyRadius": 14,
+    "tagline": "Jeu d’arcade court et rejouable, jouable dans le navigateur et intégrable à Orbital Project ou itch.io.",
+    "repoUrl": "",
+    "languages": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ],
+    "systems": [
+      "Web",
+      "itch.io"
+    ],
+    "tools": [],
+    "done": [],
+    "acts": [
+      {
+        "heading": "Piste à explorer",
+        "copy": "Boucle de jeu en 30 secondes, score, écran de fin, bouton rejouer, particules et audio.",
+        "metrics": [
+          {
+            "label": "Technologie",
+            "value": "HTML"
+          },
+          {
+            "label": "Outil",
+            "value": "CSS"
+          },
+          {
+            "label": "Outil",
+            "value": "JavaScript"
+          },
+          {
+            "label": "Outil",
+            "value": "Navigateur"
+          }
+        ],
+        "wipCode": null
+      }
+    ]
   }
+
 ];

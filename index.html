@@ -1,6 +1,6 @@
 <!-- index.html -->
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="rose">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/layout.css">
   <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/rose-theme.css">
 </head>
 <body>
   <aside id="file-protocol-warning" class="protocol-warning" role="alert">
@@ -45,8 +46,12 @@
           <span class="nav-tab__index">03</span>
           <span class="nav-tab__label">Univers 3D</span>
         </button>
-        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-coffre" data-tab="coffre">
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-lancer" data-tab="lancer">
           <span class="nav-tab__index">04</span>
+          <span class="nav-tab__label">Lancer le dé</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-coffre" data-tab="coffre">
+          <span class="nav-tab__index">05</span>
           <span class="nav-tab__label">Coffre</span>
         </button>
       </nav>
@@ -55,6 +60,9 @@
         <button type="button" id="btn-audio-toggle" class="btn btn--utility" aria-pressed="false" aria-label="Activer ou couper l'ambiance sonore">
           <span class="status-led" id="audio-led" aria-hidden="true"></span>
           <span id="audio-label">Audio : Off</span>
+        </button>
+        <button type="button" id="btn-theme-toggle" class="btn btn--utility" aria-pressed="true" aria-label="Passer au thème spatial sombre" title="Changer de thème">
+          <span aria-hidden="true">✿</span><span id="theme-label">Rose : On</span>
         </button>
         <button type="button" id="btn-rgpd-open" class="btn btn--utility" aria-label="Ouvrir les paramètres RGPD">
           RGPD
@@ -104,6 +112,31 @@
           </div>
         </header>
 
+        <section class="project-filter-panel" aria-label="Filtres des projets">
+          <header class="filter-panel__header">
+            <h3 class="filter-panel__title">Filtres des projets</h3>
+            <button type="button" id="toggle-project-filters" class="filter-toggle" aria-expanded="true" aria-controls="project-filter-content" aria-label="Masquer les filtres">
+              <span id="filter-toggle-label">Masquer</span>
+              <svg class="filter-toggle__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+            </button>
+          </header>
+          <div id="project-filter-content" class="project-filter-content">
+            <div class="filter-group" data-filter-group="language">
+              <h3 class="filter-group__title">Langages <span>(plusieurs choix)</span></h3>
+              <div class="filter-options" id="language-filter-options"><p class="filter-empty">Les langages des projets apparaîtront ici.</p></div>
+            </div>
+            <div class="filter-group" data-filter-group="system">
+              <h3 class="filter-group__title">Systèmes / plateformes</h3>
+              <div class="filter-options" id="system-filter-options"><p class="filter-empty">Aucun système renseigné.</p></div>
+            </div>
+            <div class="filter-group" data-filter-group="ide">
+              <h3 class="filter-group__title">IDE / outils</h3>
+              <div class="filter-options" id="ide-filter-options"><p class="filter-empty">Aucun IDE renseigné.</p></div>
+            </div>
+            <button type="button" class="btn btn--secondary btn--sm" id="clear-project-filters">Effacer les filtres</button>
+          </div>
+        </section>
+        <p class="filter-result-count" id="filter-result-count" aria-live="polite"></p>
         <div id="vitrine-grid" class="vitrine-grid" aria-live="polite"></div>
       </div>
     </section>
@@ -130,6 +163,43 @@
               <button type="button" class="btn btn--secondary btn--sm" id="btn-cam-reset">Recentrer</button>
               <button type="button" class="btn btn--secondary btn--sm" id="btn-cam-pause" aria-pressed="false">Pause</button>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 04 : SÉLECTION DU PROCHAIN PROJET -->
+    <section id="view-lancer" class="view-panel" role="tabpanel" data-view="lancer" hidden>
+      <div class="container section-block">
+        <header class="section-header">
+          <div>
+            <p class="eyebrow">DESTINATION SUIVANTE</p>
+            <h2 class="section-title">Lancer le dé</h2>
+          </div>
+        </header>
+        <div class="dice-picker">
+          <div class="dice-picker__intro">
+            <p class="lead-copy">Laisse le hasard choisir le prochain projet à faire avancer. Le dé pioche parmi les projets de la vitrine et les pistes à explorer.</p>
+          </div>
+          <div class="dice-picker__play">
+            <div class="dice-scene" aria-label="Dé à six faces en 3D">
+              <canvas id="project-die" class="dice-canvas" role="img" aria-label="Dé 3D animé, valeur affichée après le lancer"></canvas>
+            </div>
+            <button type="button" id="btn-roll-project-die" class="btn btn--primary">🎲 Lancer le dé</button>
+            <p id="dice-picker-status" class="dice-picker__status" role="status" aria-live="polite">Prête à choisir une prochaine aventure ?</p>
+          </div>
+          <div class="dice-picker__result-column" aria-live="polite">
+            <div id="dice-project-placeholder" class="dice-project-placeholder">
+              <span class="dice-project-placeholder__spark" aria-hidden="true">✦</span>
+              <h3>Votre prochaine aventure</h3>
+              <p>Le projet tiré au sort apparaîtra ici, juste après le lancer.</p>
+            </div>
+            <article id="dice-project-result" class="dice-project-result" hidden>
+              <span class="badge badge--yellow">Projet tiré au sort</span>
+              <h3 id="dice-project-title"></h3>
+              <p id="dice-project-summary"></p>
+              <button type="button" class="btn btn--secondary btn--sm" id="dice-open-showcase">Voir le projet</button>
+            </article>
           </div>
         </div>
       </div>
@@ -200,6 +270,7 @@
     </div>
   </aside>
 
+  <script type="module" src="./js/customizations.js"></script>
   <script type="module" src="./js/main.js"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6690d7f1b6e7597',t:'MTc5NjcwNDQxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6690d7f1b6e7597',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
