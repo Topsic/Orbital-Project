@@ -15,7 +15,13 @@ function handleProtocolBanner() {
    ailleurs il est masqué et ne capte plus les clics (cause du blocage de l'Univers 3D). */
 function syncHeroCanvas(activeView) {
   document.querySelectorAll('canvas').forEach((c) => {
+    // The hero hand canvas is hidden away from the home view, but the project-die canvas
+    // belongs to its own tab and must stay visible when the dice view is active.
     if (c.id === 'orbital-canvas') return;
+    if (c.id === 'project-die' || c.classList.contains('dice-canvas')) {
+      c.classList.remove('hero-canvas-layer', 'is-offscreen');
+      return;
+    }
     const onHome = activeView === 'manifeste';
     c.classList.add('hero-canvas-layer');
     c.classList.toggle('is-offscreen', !onHome);
@@ -45,7 +51,16 @@ function fallbackPrivacyModal() {
   });
 }
 
-const BUILD = '4';
+const BUILD = '5';
+
+// Réglages de confort transmis au moteur audio spatial lorsqu'il les expose.
+function applyShipAudioComfort() {
+  const comfort = { gain: 0.28, lowPassHz: 3600, attack: 0.025, release: 0.16 };
+  const audio = window.orbitalAudioEngine || window.audioEngine || window.orbitalAudio;
+  if (audio && typeof audio.setShipAudioComfort === 'function') audio.setShipAudioComfort(comfort);
+  else if (audio && typeof audio.setShipVolume === 'function') audio.setShipVolume(comfort.gain);
+  window.dispatchEvent(new CustomEvent('orbital:audio-comfort', { detail: comfort }));
+}
 
 function showUniverseError(err) {
   const stage = document.querySelector('.universe-stage');
@@ -132,6 +147,8 @@ async function bootstrap() {
               if (showcaseController) showcaseController.openGame(game);
             }
           });
+          window.orbitalSpaceScene = spaceScene;
+          applyShipAudioComfort();
         } catch (err) {
           console.error('Univers 3D : initialisation impossible', err);
           showUniverseError(err);
