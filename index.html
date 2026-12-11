@@ -4,21 +4,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://esm.sh; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://unpkg.com https://esm.sh https://*.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
-  <meta name="description" content="Orbital Project, studio indépendant de jeux vidéo cartoonesques et d'exploration spatiale.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co https://image.thum.io https://opengraph.githubassets.com; connect-src 'self' https://esm.sh https://*.supabase.co https://api.github.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="description" content="Orbital Project : jeux, sites, applications et outils, des idées aux projets publiés, dans un univers cartoon spatial.">
   <meta name="theme-color" content="#07091A">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Orbital Project">
+  <meta property="og:title" content="Orbital Project · projets passés, présents et futurs">
+  <meta property="og:description" content="Jeux, sites, applications, bots et outils : tous les projets d'Orbital Project, de l'idée à la publication.">
+  <meta property="og:image" content="./assets/orbital-icon-512.png">
+  <meta name="twitter:card" content="summary">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/orbital-icon-192.png">
   <title>Orbital Project | Studio Spatial Cartoon</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="./assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/fredoka-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./css/fonts.css">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/layout.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/rose-theme.css">
+  <link rel="stylesheet" href="./css/features.css">
 </head>
 <body>
   <aside id="file-protocol-warning" class="protocol-warning" role="alert">
@@ -32,30 +39,34 @@
 
   <header class="site-nav" role="banner">
     <div class="site-nav__inner">
-      <a href="#manifeste" class="brand" data-nav-target="manifeste" aria-label="Orbital Project, retour au manifeste">
+      <a href="#/accueil" class="brand" data-nav-target="accueil" aria-label="Orbital Project, retour à l’accueil">
         <span class="brand__dot" aria-hidden="true"></span>
         <span class="brand__name">ORBITAL PROJECT</span>
       </a>
 
       <nav class="site-nav__tabs" role="tablist" aria-label="Navigation principale">
-        <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" aria-controls="view-manifeste" data-tab="manifeste">
+        <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" aria-controls="view-accueil" data-tab="accueil">
           <span class="nav-tab__index">01</span>
-          <span class="nav-tab__label">Manifeste</span>
+          <span class="nav-tab__label">Accueil</span>
         </button>
         <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-vitrine" data-tab="vitrine">
           <span class="nav-tab__index">02</span>
           <span class="nav-tab__label">Vitrine</span>
         </button>
-        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-univers" data-tab="univers">
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-parcours" data-tab="parcours">
           <span class="nav-tab__index">03</span>
+          <span class="nav-tab__label">Parcours</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-univers" data-tab="univers">
+          <span class="nav-tab__index">04</span>
           <span class="nav-tab__label">Univers 3D</span>
         </button>
         <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-lancer" data-tab="lancer">
-          <span class="nav-tab__index">04</span>
+          <span class="nav-tab__index">05</span>
           <span class="nav-tab__label">Lancer le dé</span>
         </button>
         <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-coffre" data-tab="coffre">
-          <span class="nav-tab__index">05</span>
+          <span class="nav-tab__index">06</span>
           <span class="nav-tab__label">Coffre</span>
         </button>
       </nav>
@@ -76,13 +87,13 @@
   </header>
 
   <main id="app-main" class="app-main">
-    <!-- VUE 01 : MANIFESTE (PISTE 500VH STICKY) -->
-    <section id="view-manifeste" class="view-panel is-active" role="tabpanel" data-view="manifeste">
+    <!-- VUE 01 : ACCUEIL (PISTE 500VH STICKY) -->
+    <section id="view-accueil" class="view-panel is-active" role="tabpanel" data-view="accueil">
       <div class="manifeste-track" id="manifeste-track">
         <div class="manifeste-sticky">
           <div class="manifeste-grid">
             <div class="manifeste-meta">
-              <p class="eyebrow">STUDIO INDÉPENDANT</p>
+              <p class="eyebrow">MON CARNET DE BORD</p>
               <div class="manifeste-progress" aria-hidden="true">
                 <div class="manifeste-progress__bar" id="manifeste-progress-bar"></div>
               </div>
@@ -91,13 +102,13 @@
 
             <div class="manifeste-stage" id="manifeste-stage">
               <article class="manifeste-chapter is-visible" data-step="0">
-                <h1 class="display-title">Des mondes cartoon pleins d’énergie.</h1>
+                <h1 class="display-title">Bienvenue à bord d’Orbital Project.</h1>
                 <p class="lead-copy">
-                  Orbital Project imagine des jeux vidéo expressifs où chaque rebond, chaque fusée et chaque rouage prend vie avec humour.
+                  Ici, je range tous mes projets : jeux, sites, applis, bots et outils. Chacun est une planète qui grandit à mesure que j’avance.
                 </p>
                 <div class="action-row">
                   <button type="button" class="btn btn--primary" data-jump-view="univers">Monter dans le vaisseau</button>
-                  <button type="button" class="btn btn--secondary" data-jump-view="vitrine">Voir les jeux</button>
+                  <button type="button" class="btn btn--secondary" data-jump-view="vitrine">Voir les projets</button>
                 </div>
               </article>
             </div>
@@ -112,7 +123,7 @@
         <header class="section-header">
           <div>
             <p class="eyebrow">PRODUCTIONS & PROTOTYPES</p>
-            <h2 class="section-title">Vitrine du studio</h2>
+            <h2 class="section-title">Vitrine des projets</h2>
           </div>
         </header>
 
@@ -145,7 +156,20 @@
       </div>
     </section>
 
-    <!-- VUE 03 : UNIVERS 3D (INTERFACE ULTRA ÉPURÉE) -->
+    <!-- VUE 03 : PARCOURS (FRISE PASSÉ / PRÉSENT / FUTUR + STATISTIQUES) -->
+    <section id="view-parcours" class="view-panel" role="tabpanel" data-view="parcours" hidden>
+      <div class="container section-block">
+        <header class="section-header">
+          <div>
+            <p class="eyebrow">PASSÉ · PRÉSENT · FUTUR</p>
+            <h2 class="section-title">Parcours des projets</h2>
+          </div>
+        </header>
+        <div id="journey-root" class="journey"></div>
+      </div>
+    </section>
+
+    <!-- VUE 04 : UNIVERS 3D (INTERFACE ULTRA ÉPURÉE) -->
     <section id="view-univers" class="view-panel view-panel--full" role="tabpanel" data-view="univers" hidden>
       <div class="universe-stage">
         <canvas id="orbital-canvas" class="orbital-canvas" aria-label="Simulation spatiale cartoon en 3D"></canvas>
@@ -183,7 +207,7 @@
         </header>
         <div class="dice-picker">
           <div class="dice-picker__intro">
-            <p class="lead-copy">Laisse le hasard choisir le prochain projet à faire avancer. Le dé pioche parmi les projets de la vitrine et les pistes à explorer.</p>
+            <p class="lead-copy">Chaque face du dé correspond à un projet. Lance-le et laisse le hasard choisir celui à faire avancer !</p>
           </div>
           <div class="dice-picker__play">
             <div class="dice-scene" aria-label="Dé à six faces en 3D">
@@ -214,7 +238,7 @@
       <div class="container section-block">
         <header class="section-header">
           <div>
-            <p class="eyebrow">ARCHIVES CHIFFRÉES</p>
+            <p class="eyebrow">ESPACE ADMINISTRATEUR</p>
             <h2 class="section-title">Coffre du studio</h2>
           </div>
           <span class="badge" id="vault-status-badge">Verrouillé</span>
@@ -223,17 +247,17 @@
         <div id="vault-lock-screen" class="vault-card vault-card--lock">
           <h3 class="vault-card__title">Authentification requise</h3>
           <p id="vault-auth-description" class="vault-card__text">
-            Saisissez la clé d'accréditation pour accéder au générateur D6 et aux outils internes.
+            Connectez-vous avec le compte administrateur pour gérer et synchroniser les projets.
           </p>
           <form id="vault-unlock-form" class="vault-form" novalidate>
-            <div id="vault-email-field" class="vault-auth-field" hidden>
+            <div id="vault-email-field" class="vault-auth-field">
               <label for="vault-email" class="form-label">Adresse e-mail administrateur</label>
               <input type="email" id="vault-email" class="form-input" placeholder="vous@exemple.fr" autocomplete="username">
             </div>
-            <label for="vault-passcode" id="vault-credential-label" class="form-label">Clé d'accès locale (démo : ORBITAL-2026)</label>
+            <label for="vault-passcode" id="vault-credential-label" class="form-label">Mot de passe du compte administrateur</label>
             <div class="vault-form__row">
-              <input type="password" id="vault-passcode" class="form-input" placeholder="Entrez la clé..." autocomplete="off" required>
-              <button id="vault-submit" type="submit" class="btn btn--primary">Déverrouiller</button>
+              <input type="password" id="vault-passcode" class="form-input" placeholder="Mot de passe" autocomplete="current-password" required>
+              <button id="vault-submit" type="submit" class="btn btn--primary">Se connecter</button>
             </div>
             <p id="vault-feedback" class="form-feedback" role="status" aria-live="polite"></p>
           </form>
@@ -244,15 +268,29 @@
     </section>
   </main>
 
+  <!-- PIED DE PAGE -->
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p>© <span id="footer-year">2026</span> Orbital Project · site personnel</p>
+      <nav class="site-footer__links" aria-label="Informations légales">
+        <button type="button" class="site-footer__link" data-privacy-open="legal">Mentions légales</button>
+        <button type="button" class="site-footer__link" data-privacy-open="privacy">Confidentialité</button>
+        <button type="button" class="site-footer__link" data-privacy-open="prefs">Gérer mes préférences</button>
+      </nav>
+    </div>
+  </footer>
+
   <!-- BANDEAU RGPD -->
   <aside id="rgpd-banner" class="rgpd-banner" role="region" aria-label="Préférences de confidentialité RGPD" hidden>
     <div class="rgpd-banner__content">
       <div class="rgpd-banner__header">
         <span class="badge badge--vermillon">CONFIDENTIALITÉ & RGPD</span>
-        <h2 class="rgpd-banner__title">Gestion locale de vos préférences</h2>
+        <h2 class="rgpd-banner__title">Vos préférences de confidentialité</h2>
       </div>
       <p class="rgpd-banner__text">
-        Aucun traceur publicitaire n'est utilisé. Vos préférences restent stockées localement sur votre navigateur.
+        Aucun cookie publicitaire ni outil de mesure d'audience. Les projets affichés viennent de notre base de données Supabase ;
+        vous pouvez choisir ce que ce navigateur mémorise. Refuser ne vous empêche pas d'utiliser le site.
+        <button type="button" class="rgpd-banner__link" id="btn-rgpd-details">En savoir plus</button>
       </p>
 
       <div class="rgpd-options">
@@ -261,12 +299,12 @@
           <span><strong>Essentiel</strong> (navigation et sécurité)</span>
         </label>
         <label class="rgpd-option">
-          <input type="checkbox" id="rgpd-pref-storage" checked>
-          <span><strong>Stockage local</strong> (coffre chiffré)</span>
+          <input type="checkbox" id="rgpd-pref-storage">
+          <span><strong>Mémoire du navigateur</strong> (filtres et brouillons hors-ligne)</span>
         </label>
         <label class="rgpd-option">
-          <input type="checkbox" id="rgpd-pref-audio" checked>
-          <span><strong>Audio</strong> (mémoriser le volume)</span>
+          <input type="checkbox" id="rgpd-pref-audio">
+          <span><strong>Audio</strong> (mémoriser si le son est activé)</span>
         </label>
       </div>
 
@@ -280,5 +318,5 @@
 
   <script type="module" src="./js/customizations.js"></script>
   <script type="module" src="./js/main.js"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66e4cba5c1d22ab',t:'MTc5Njc1OTQzMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66e4cba5c1d22ab',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

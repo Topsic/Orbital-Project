@@ -98,6 +98,24 @@ export async function initProjectStore() {
       if (error) throw error;
       return { skipped: false };
     },
+    // Réactions des visiteurs (🚀 ❤️ ⭐ 😂), sans compte. Renvoie null si la table n'existe pas encore.
+    async readReactions() {
+      if (!client) return null;
+      const { data, error } = await client.from('project_reactions').select('project_id,emoji,count');
+      if (error) return null;
+      const map = new Map();
+      (data || []).forEach((r) => {
+        if (!map.has(r.project_id)) map.set(r.project_id, {});
+        map.get(r.project_id)[r.emoji] = Number(r.count) || 0;
+      });
+      return map;
+    },
+    async addReaction(projectId, emoji) {
+      if (!client) return null;
+      const { data, error } = await client.rpc('add_project_reaction', { p_project_id: String(projectId), p_emoji: String(emoji) });
+      if (error) throw error;
+      return Number(data) || 0;
+    },
     async uploadProjectMedia(projectId, file) {
       if (!client) throw new Error('Supabase n’est pas configuré.');
       if (!file || !String(file.type || '').startsWith('image/')) throw new Error('Choisissez un fichier image.');

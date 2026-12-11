@@ -3,13 +3,13 @@
 // Avancement = phases cochées / nombre de phases. Tous les projets démarrent à 0 %.
 
 export const ROADMAP_PHASES = [
-  { key: 'cadrage', title: 'Cadrage et vision', goal: 'Fixer la promesse du jeu, la cible et les limites du premier jalon.' },
-  { key: 'proto', title: 'Prototype jouable', goal: 'Une boucle de jeu minimale, jouable de bout en bout, sans habillage.' },
-  { key: 'coeur', title: 'Mécaniques cœur', goal: 'Les règles qui font l’identité du jeu, testées et réglées.' },
-  { key: 'contenu', title: 'Contenu et niveaux', goal: 'Niveaux, progression, ennemis ou missions, texte des 4 actes.' },
-  { key: 'art', title: 'Direction artistique et sons', goal: 'Style cartoon, interface, animations, bruitages et musique.' },
-  { key: 'tests', title: 'Tests et équilibrage', goal: 'Bugs, performances, difficulté, accessibilité.' },
-  { key: 'sortie', title: 'Publication', goal: 'Version jouable en ligne, page de présentation, retours des joueurs.' }
+  { key: 'cadrage', title: 'Cadrage et vision', goal: 'Fixer la promesse du projet, à qui il s’adresse et les limites de la première version.' },
+  { key: 'proto', title: 'Prototype', goal: 'Une première version minimale qui marche de bout en bout, sans habillage.' },
+  { key: 'coeur', title: 'Fonctions principales', goal: 'Ce qui fait l’identité du projet (mécaniques de jeu, fonctionnalités clés), testé et réglé.' },
+  { key: 'contenu', title: 'Contenu et finitions', goal: 'Niveaux, pages, écrans, options : tout le contenu prévu, plus le texte des 4 actes.' },
+  { key: 'art', title: 'Design, interface et sons', goal: 'Style visuel, interface, animations, bruitages et musique si besoin.' },
+  { key: 'tests', title: 'Tests et corrections', goal: 'Bugs, performances, sécurité, accessibilité, retours de premiers testeurs.' },
+  { key: 'sortie', title: 'Publication', goal: 'Version en ligne ou téléchargeable, page de présentation, retours des utilisateurs.' }
 ];
 
 export function getDoneList(game) {

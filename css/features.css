@@ -1,0 +1,329 @@
+/* css/features.css : types de projets, stades de planète, Parcours, journal, succès, mobile */
+
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Cartes : type et stade ---------- */
+.kind-badge {
+  font-family: var(--font-mono); font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+  background: var(--paper-dim); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: .15rem .55rem;
+  margin-right: auto; white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis;
+}
+.game-card__top { flex-wrap: wrap; }
+.game-card__stage { font-size: .82rem; color: #3b3f6b; margin-top: .15rem; }
+.game-card__actions { flex-wrap: wrap; }
+
+/* Mini-planète des cartes : elle grandit avec l'avancement, aux couleurs du type */
+.game-card__planet, .journey-item__planet { background: var(--kind-color, var(--accent)); }
+.game-card__planet--poussiere { width: 26px; height: 26px; background: #94a3b8; border-style: dashed; }
+.game-card__planet--poussiere::after { display: none; }
+.game-card__planet--asteroide { width: 34px; height: 30px; border-radius: 45% 55% 50% 40%; background: #8b7d6b; }
+.game-card__planet--asteroide::after { display: none; }
+.game-card__planet--jeune { width: 42px; height: 42px; }
+.game-card__planet--jeune::after { display: none; }
+.game-card__planet--atmosphere { width: 48px; height: 48px; outline: 5px solid color-mix(in srgb, var(--kind-color, var(--sky)) 35%, transparent); outline-offset: 2px; }
+.game-card__planet--atmosphere::after { display: none; }
+.game-card__planet--anneaux { width: 52px; height: 52px; }
+.game-card__planet--monde { width: 58px; height: 58px; background-image: radial-gradient(circle at 30% 35%, #fde68a 0 2px, transparent 3px), radial-gradient(circle at 62% 58%, #fde68a 0 2px, transparent 3px), radial-gradient(circle at 45% 72%, #fde68a 0 2px, transparent 3px); }
+
+.showcase-kind-chips { margin-top: .5rem; }
+.filter-chip--kind { font-size: .95rem; }
+
+/* ---------- Fiche : dates, GitHub, journal ---------- */
+.fiche__dates { font-size: .9rem; color: #3b3f6b; margin-top: .6rem; }
+.github-info {
+  display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem;
+  background: #0b1020; color: #e0f2fe; border: 3px solid var(--ink); border-radius: var(--radius-m); padding: .45rem .8rem; font-size: .88rem;
+}
+.github-info__label { font-family: var(--font-mono); font-weight: 700; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 0 .4rem; }
+.journal { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; border-left: 4px solid var(--ink); padding-left: 1rem; }
+.modal-acts__body .journal { display: grid; }
+.journal__item { position: relative; display: grid; gap: .15rem; }
+.journal__item::before { content: ""; position: absolute; left: calc(-1rem - 10px); top: .35rem; width: 14px; height: 14px; border-radius: 50%; background: var(--kind-color, var(--sky)); border: 3px solid var(--ink); }
+.journal__date { font-family: var(--font-mono); font-size: .78rem; font-weight: 700; color: #4b2fb0; }
+
+/* ---------- Parcours : frise ---------- */
+.journey { display: grid; gap: 2rem; }
+.journey-timeline { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.journey-timeline::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 2.1rem; height: 6px; border-radius: 6px;
+  background: linear-gradient(90deg, #64748b, var(--sky) 50%, var(--violet)); border: 2px solid var(--ink); z-index: 0;
+}
+.journey-col { position: relative; z-index: 1; display: grid; gap: .8rem; }
+.journey-col__head {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .6rem;
+  background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .5rem .9rem;
+}
+.journey-col__title { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; letter-spacing: .04em; }
+.journey-col__count { font-family: var(--font-mono); font-weight: 700; background: var(--ink); color: var(--paper); border-radius: 999px; padding: .1rem .6rem; }
+.journey-col__hint { grid-column: 1 / -1; font-size: .85rem; color: #3b3f6b; }
+.journey-col--passe .journey-col__head { background: #e2e8f0; }
+.journey-col--present .journey-col__head { background: #e0f2fe; }
+.journey-col--futur .journey-col__head { background: #ede9fe; }
+.journey-now { justify-self: center; font-family: var(--font-mono); font-size: .75rem; font-weight: 700; background: var(--red); color: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: .1rem .7rem; }
+.journey-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.journey-item {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; text-align: left; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .6rem .75rem;
+  font: inherit; transition: transform .18s var(--pop-ease), box-shadow .18s;
+}
+.journey-item:hover, .journey-item:focus-visible { transform: translate(-2px, -3px); box-shadow: var(--shadow-m); }
+.journey-item__planet { position: relative; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink); flex: none; }
+.journey-item__planet.game-card__planet--poussiere { width: 20px; height: 20px; }
+.journey-item__planet.game-card__planet--asteroide { width: 26px; height: 24px; }
+.journey-item__planet.game-card__planet--monde, .journey-item__planet.game-card__planet--anneaux { width: 40px; height: 40px; }
+.journey-item__body { display: grid; gap: .15rem; min-width: 0; }
+.journey-item__title { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; letter-spacing: .03em; line-height: 1.05; }
+.journey-item__meta, .journey-item__dates { font-size: .8rem; color: #3b3f6b; }
+.journey-item__bar { height: 8px; background: var(--paper-dim); border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin-top: .2rem; }
+.journey-item__fill { display: block; height: 100%; background: var(--violet); }
+.journey-item__pct { font-family: var(--font-mono); font-weight: 700; font-size: .85rem; }
+.journey-empty { color: var(--paper); opacity: .85; font-size: .95rem; padding: .4rem .2rem; }
+
+/* ---------- Parcours : statistiques ---------- */
+.journey-stats { display: grid; gap: 1rem; }
+.journey-stats__title { font-family: var(--font-display); font-weight: 400; font-size: 2rem; letter-spacing: .04em; color: var(--paper); }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; }
+.stat-tile {
+  display: grid; gap: .1rem; background: var(--paper); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .7rem .9rem;
+}
+.stat-tile__value { font-family: var(--font-display); font-size: 2.3rem; letter-spacing: .03em; line-height: 1; }
+.stat-tile__label { font-size: .9rem; color: #1b1f45; }
+.stat-tile__hint { font-size: .78rem; color: #3b3f6b; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: .8rem; }
+.bar-chart { margin: 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .8rem 1rem; }
+.bar-chart__title { font-weight: 700; margin-bottom: .6rem; }
+.bar-chart__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.bar-chart__row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: .6rem; font-size: .88rem; }
+.bar-chart__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-chart__track { height: 14px; background: #f1f2fb; border-radius: 4px; }
+.bar-chart__fill { display: block; height: 100%; background: var(--violet); border-radius: 0 4px 4px 0; }
+.bar-chart__row:hover .bar-chart__fill { background: #6d28d9; }
+.bar-chart__value { font-family: var(--font-mono); font-weight: 700; min-width: 1.5ch; text-align: right; }
+.bar-chart__empty { font-size: .9rem; color: #3b3f6b; }
+
+/* ---------- Coffre : journal, favoris, idée du jour ---------- */
+.vault-journal { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.vault-journal__item { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; background: var(--paper-dim); border: 2px solid var(--ink); border-radius: var(--radius-s); padding: .35rem .6rem; font-size: .9rem; }
+.vault-favorites { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.idea-card--daily { background: #fef9c3; }
+
+/* ---------- Succès, toasts, secret ---------- */
+.toast-host { position: fixed; right: 1rem; bottom: 1rem; z-index: 120; display: grid; gap: .5rem; pointer-events: none; }
+.toast {
+  display: flex; gap: .7rem; align-items: center; max-width: 340px; pointer-events: auto;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-m); padding: .6rem .9rem;
+  animation: view-pop .4s var(--pop-ease);
+}
+.toast > div { display: grid; font-size: .88rem; }
+.toast__icon { font-size: 1.8rem; }
+.toast.is-leaving { opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+.achievement-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.modal-acts__body .achievement-list { display: grid; grid-template-columns: 1fr; }
+.modal-acts__body .achievement { display: flex; gap: .7rem; align-items: center; opacity: .6; }
+.modal-acts__body .achievement.is-unlocked { opacity: 1; background: #fef9c3; }
+.achievement > div { display: grid; }
+.achievement__icon { font-size: 1.6rem; }
+.party-layer { position: fixed; inset: 0; pointer-events: none; z-index: 130; overflow: hidden; }
+.party-star { position: absolute; top: -2rem; font-size: 1.6rem; -webkit-text-stroke: 1px var(--ink); animation: party-fall 2.6s ease-in forwards; }
+.party-ufo { position: absolute; top: 30%; left: -10%; font-size: 4rem; animation: party-fly 3.2s ease-in-out forwards; }
+@keyframes party-fall { to { transform: translateY(110vh) rotate(540deg); } }
+@keyframes party-fly { 0% { left: -10%; transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-60px) rotate(8deg); } 100% { left: 110%; transform: translateY(0) rotate(-8deg); } }
+
+/* ---------- Mobile : barre d'onglets en bas de l'écran ---------- */
+@media (max-width: 640px) {
+  :root { --nav-h: 68px; }
+  .site-nav__tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; width: auto; order: 0;
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+    background: var(--bg-panel); border-top: 3px solid var(--ink); overflow: visible;
+  }
+  .site-nav__tabs .nav-tab {
+    flex-direction: column; gap: .1rem; justify-content: center; min-width: 0; padding: .3rem .1rem;
+    border: 0; border-radius: var(--radius-s); box-shadow: none; background: transparent; font-size: .72rem; letter-spacing: .02em; transform: none;
+  }
+  .site-nav__tabs .nav-tab:hover { transform: none; box-shadow: none; }
+  .site-nav__tabs .nav-tab.is-active { background: var(--sky); transform: none; box-shadow: none; }
+  .site-nav__tabs .nav-tab__index { min-width: 26px; height: 26px; font-size: .7rem; }
+  .site-nav__tabs .nav-tab__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body { padding-bottom: 76px; }
+  .rgpd-banner { bottom: 84px; }
+  .toast-host { bottom: 84px; }
+  .journey-timeline { grid-template-columns: 1fr; }
+  .journey-timeline::before { left: 1rem; right: auto; top: 0; bottom: 0; width: 6px; height: auto; background: linear-gradient(180deg, #64748b, var(--sky) 50%, var(--violet)); }
+  .journey-col { padding-left: 1.6rem; }
+  .bar-chart__row { grid-template-columns: minmax(80px, 40%) 1fr auto; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .journey-timeline { grid-template-columns: 1fr; }
+  .journey-timeline::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-item:hover, .journey-item:focus-visible { transform: none; }
+  .party-layer { display: none; }
+}
+
+/* ==================== Univers 3D : outils, visite, temps, mission, surface ==================== */
+.hud-toolbar {
+  position: absolute; z-index: 13; left: 50%; top: 4.3rem; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .45rem; max-width: min(640px, 60%);
+}
+.hud-toolbar .btn[aria-pressed="true"] { background: var(--yellow, #facc15); }
+.hud-mission {
+  font-family: var(--font-mono); font-size: .72rem; font-weight: 700; color: var(--ink);
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 999px; box-shadow: 2px 2px 0 var(--ink); padding: .25rem .7rem;
+}
+.hud-mission[hidden] { display: none; }
+.hud-mission.is-done { background: #facc15; animation: view-pop .4s var(--pop-ease); }
+
+.hud-timeline {
+  position: absolute; z-index: 13; left: 50%; top: 7.4rem; transform: translateX(-50%);
+  display: flex; align-items: center; gap: .6rem; width: min(520px, 80%);
+  background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: var(--radius-l); box-shadow: var(--shadow-m); padding: .45rem .8rem;
+}
+.hud-timeline[hidden] { display: none; }
+.hud-timeline input[type="range"] { flex: 1; accent-color: #8b5cf6; min-width: 0; }
+.hud-timeline__label { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: .05em; white-space: nowrap; min-width: 7.5ch; text-align: right; }
+.planet-label.is-future { display: none !important; }
+
+/* Bulle de BD de la visite guidée */
+.hud-bubble {
+  position: absolute; z-index: 14; left: 1.2rem; bottom: 6.2rem; width: min(360px, calc(100% - 2.4rem));
+  background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 22px; box-shadow: var(--shadow-m);
+  padding: .9rem 1.05rem; display: grid; gap: .35rem; animation: view-pop .35s var(--pop-ease);
+}
+.hud-bubble[hidden] { display: none; }
+.hud-bubble::after {
+  content: ""; position: absolute; left: 2.2rem; bottom: -18px; width: 26px; height: 26px;
+  background: var(--paper); border-right: 4px solid var(--ink); border-bottom: 4px solid var(--ink); transform: skewX(25deg) rotate(45deg);
+}
+.hud-bubble__step { font-family: var(--font-mono); font-size: .7rem; font-weight: 700; color: #4b2fb0; }
+.hud-bubble__title { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; letter-spacing: .04em; line-height: 1.05; }
+.hud-bubble__text { font-size: .9rem; color: #1b1f45; }
+.hud-bubble__actions { display: flex; gap: .5rem; margin-top: .2rem; }
+.hud-bubble__actions .btn[hidden] { display: none; }
+
+/* Joystick tactile */
+.hud-joystick {
+  position: absolute; z-index: 13; left: 1.2rem; bottom: 6rem; width: 120px; height: 120px; border-radius: 50%;
+  background: rgba(255,255,255,.18); border: 4px solid var(--ink); box-shadow: var(--shadow-s); touch-action: none;
+  display: grid; place-items: center;
+}
+.hud-joystick[hidden] { display: none; }
+.hud-joystick__knob { width: 52px; height: 52px; border-radius: 50%; background: var(--sky); border: 4px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); pointer-events: none; transition: transform .06s; }
+
+/* Surface d'une planète */
+.hud-surface {
+  position: absolute; z-index: 15; left: 1rem; top: 4.2rem; max-width: 320px;
+  background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: var(--radius-l); box-shadow: var(--shadow-m);
+  padding: .85rem 1rem; display: grid; gap: .4rem; animation: view-pop .35s var(--pop-ease);
+}
+.hud-surface[hidden] { display: none; }
+.hud-surface__title { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: .04em; line-height: 1.05; }
+.hud-surface__hint { font-size: .82rem; font-weight: 600; color: #4b2fb0; }
+.hud-surface__actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.is-landed .planet-labels, .is-landed .hud-info, .is-landed .hud-arrival, .is-landed .hud-destinations,
+.is-landed .hud-destinations-toggle, .is-landed .hud-help, .is-landed .hud-toolbar, .is-landed .hud-timeline,
+.is-landed .hud-bubble, .is-landed .reticle, .is-landed .hud-controls { display: none !important; }
+
+@media (max-width: 760px) {
+  .hud-toolbar { top: 3.7rem; left: 3.6rem; right: .5rem; transform: none; max-width: none; justify-content: flex-start; gap: .3rem; }
+  .hud-toolbar .btn { font-size: .68rem; padding: .22rem .45rem; }
+  .hud-mission { font-size: .6rem; padding: .15rem .5rem; }
+  .hud-timeline { top: 7.6rem; width: calc(100% - 1rem); }
+  .hud-bubble { left: .5rem; bottom: 9rem; }
+  .hud-joystick { bottom: 9rem; width: 104px; height: 104px; }
+  .hud-surface { left: .5rem; right: .5rem; max-width: none; top: 3.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-bubble, .hud-surface, .hud-mission.is-done { animation: none; }
+}
+
+/* ==================== Mode présentation ==================== */
+.present {
+  width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; padding: clamp(1rem, 4vw, 3rem);
+  background: radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--kind, #8b5cf6) 35%, #07091a) 0%, #07091a 70%);
+  color: var(--paper); display: none; grid-template-rows: 1fr auto; gap: 1rem;
+}
+.present[open] { display: grid; }
+.present::backdrop { background: #07091a; }
+.present__close {
+  position: absolute; top: 1rem; right: 1rem; width: 3rem; height: 3rem; border-radius: 50%; cursor: pointer;
+  font: 900 1.3rem/1 var(--font-body); background: var(--paper); color: var(--ink); border: 4px solid var(--ink); box-shadow: var(--shadow-s);
+}
+.present__slide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1rem, 4vw, 3rem); align-items: center; animation: view-pop .4s var(--pop-ease); }
+.present__visual { display: grid; place-items: center; gap: 1.2rem; }
+.present__planet.game-card__planet { width: clamp(120px, 22vw, 240px); height: clamp(120px, 22vw, 240px); border-width: 6px; box-shadow: 10px 10px 0 var(--ink); background: var(--planet, #8b5cf6); }
+.present__planet.game-card__planet--poussiere { background: #94a3b8; }
+.present__shot { width: min(100%, 520px); border: 5px solid var(--ink); border-radius: var(--radius-l); box-shadow: var(--shadow-l); background: var(--paper); }
+.present__info { background: var(--paper); color: var(--ink); border: 5px solid var(--ink); border-radius: var(--radius-l); box-shadow: var(--shadow-l); padding: clamp(1rem, 3vw, 2rem); display: grid; gap: .7rem; justify-items: start; }
+.present__kind { font-family: var(--font-mono); font-weight: 700; font-size: .85rem; background: var(--kind, #8b5cf6); color: var(--ink); border: 3px solid var(--ink); border-radius: 999px; padding: .15rem .7rem; }
+.present__title { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.2rem, 6vw, 4.6rem); line-height: .95; letter-spacing: .03em; }
+.present__tagline { font-size: clamp(1rem, 2vw, 1.3rem); font-weight: 600; }
+.present__stage { font-weight: 700; color: #4b2fb0; }
+.present__progress { display: flex; align-items: center; gap: .7rem; width: 100%; font-family: var(--font-mono); font-weight: 700; }
+.present__progress .progress { flex: 1; }
+.present__stack { font-family: var(--font-mono); font-size: .8rem; }
+.present__journal { margin: 0; border: 3px solid var(--ink); padding: .4rem .8rem; background: color-mix(in srgb, var(--kind, #8b5cf6) 18%, #fff); border-radius: 12px; }
+.present__journal-date { font-family: var(--font-mono); font-size: .72rem; font-weight: 700; color: #4b2fb0; }
+.present__nav { display: flex; justify-content: center; align-items: center; gap: 1rem; }
+.present__count { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: .06em; min-width: 5ch; text-align: center; }
+@media (max-width: 760px) {
+  .present__slide { grid-template-columns: 1fr; align-content: start; overflow-y: auto; }
+  .present__shot { display: none; }
+  .present__planet.game-card__planet { width: 96px; height: 96px; }
+}
+
+/* ==================== Réactions ==================== */
+.reactions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .6rem; }
+.reactions__label { font-weight: 700; font-size: .9rem; }
+.reactions__btn {
+  display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; font: 700 1rem/1 var(--font-body); color: var(--ink);
+  background: #fff; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 2px 2px 0 var(--ink); padding: .3rem .65rem;
+  transition: transform .16s var(--pop-ease);
+}
+.reactions__btn:hover:not(:disabled) { transform: translateY(-2px) rotate(-4deg) scale(1.06); }
+.reactions__btn.is-done { background: #facc15; animation: view-pop .35s var(--pop-ease); cursor: default; }
+.reactions__count { font-family: var(--font-mono); font-size: .8rem; }
+#view-vitrine .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
+@media (prefers-reduced-motion: reduce) {
+  .present__slide, .reactions__btn.is-done { animation: none; }
+}
+
+/* En-tête mobile : le bouton de langue reste compact pour laisser la place à « RGPD » */
+#btn-lang { font-family: var(--font-mono); font-weight: 700; }
+@media (max-width: 520px) {
+  .site-nav__actions #audio-label, .site-nav__actions #theme-label { display: none; }
+}
+
+/* Accueil : les accents des majuscules (É, Ê, À) ne touchent plus la ligne du dessus */
+.display-title { line-height: 1.14; text-wrap: balance; }
+.manifeste-chapter .display-title { padding-top: .08em; }
+.manifeste-chapter .lead-copy { line-height: 1.55; }
+
+/* ==================== Lancer le dé : dé lancé + faces reliées aux projets ==================== */
+.dice-picker__play { gap: .9rem; }
+.dice-scene { width: 100%; max-width: 520px; height: 320px; overflow: hidden; border: 3px solid var(--ink); background: radial-gradient(ellipse at 50% 40%, #fff 0%, var(--dice-tint, #e0f2fe) 70%); perspective: none; border-radius: var(--radius-l); }
+
+.dice-scene::before, .dice-scene::after { display: none; } /* l'étoile et l'ombre sont dessinées par le dé lui-même */
+.dice-legend { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 440px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .45rem; }
+.dice-legend[hidden] { display: none; }
+.dice-legend__item {
+  display: flex; align-items: center; gap: .55rem; min-width: 0;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 2px 2px 0 var(--ink);
+  padding: .3rem .55rem; font-weight: 700; font-size: .95rem; transition: transform .2s var(--pop-ease), background .2s;
+}
+.dice-legend__face {
+  flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 8px;
+  background: var(--ink); color: var(--paper); font: 700 1rem/1 var(--font-mono);
+}
+.dice-legend__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dice-legend__item.is-winner { background: #facc15; transform: scale(1.05) rotate(-1deg); }
+.dice-legend__item.is-winner .dice-legend__face { background: #ef4444; }
+.dice-picker__status { font-size: 1.05rem; font-weight: 700; color: var(--ink); max-width: 40ch; }
+.dice-project-placeholder, .dice-project-placeholder h3, .dice-project-placeholder p { color: var(--ink); }
+.dice-project-placeholder { border-color: var(--ink); }
+.dice-project-result p { color: var(--ink); font-size: 1.05rem; }
+@media (prefers-reduced-motion: reduce) { .dice-legend__item.is-winner { transform: none; } }
+@media (max-width: 520px) { .dice-scene { height: 240px; } }

@@ -1,12 +1,53 @@
-# Dépendances & builds locaux (si tu ajoutes un bundler / serveur Node plus tard)
+# =========================================================
+# Orbital Project — fichiers à ne jamais commiter
+# =========================================================
+
+# --- Secrets & identifiants ---
+# (la clé « publishable » de Supabase dans js/data/supabase-config.js est publique par conception ;
+#  ne mettez JAMAIS une clé service_role / secret dans le dépôt)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+credentials*.json
+service-account*.json
+secrets.*
+
+# --- Supabase CLI (local) ---
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
+# --- Builds mobiles / APK (à publier via les Releases GitHub, pas dans le code) ---
+*.apk
+*.aab
+*.ipa
+android/
+ios/
+.gradle/
+local.properties
+
+# --- Dépendances & builds ---
 node_modules/
 dist/
 build/
+out/
+coverage/
 .cache/
 .parcel-cache/
 .vite/
+.next/
+.turbo/
 
-# Logs & fichiers temporaires
+# --- Logs & fichiers temporaires ---
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -15,19 +56,24 @@ pnpm-debug.log*
 *.tmp
 *.temp
 *.bak
+*.orig
 *.swp
 *~
 
-# Éditeurs & IDE
+# --- Outils d'IA / assistants (config locale à chaque poste) ---
+.claude/
+.impeccable/
+graphify-out/
+CLAUDE.local.md
+
+# --- Éditeurs & IDE ---
 .vscode/*
 !.vscode/extensions.json
-!.vscode/tasks.json
-!.vscode/launch.json
 .idea/
 *.sublime-workspace
 *.sublime-project
 
-# Fichiers système (Windows / macOS / Linux)
+# --- Fichiers système (Windows / macOS / Linux) ---
 Thumbs.db
 ehthumbs.db
 Desktop.ini
@@ -35,8 +81,11 @@ $RECYCLE.BIN/
 .DS_Store
 .AppleDouble
 .LSOverride
+.Trash-*
 
-# Variables d'environnement & secrets éventuels
-.env
-.env.*
-!.env.example
+# --- Archives & gros fichiers bruts ---
+*.zip
+*.rar
+*.7z
+*.psd
+*.blend1

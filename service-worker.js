@@ -1,8 +1,10 @@
-const CACHE_NAME = 'orbital-shell-v1';
+const CACHE_NAME = 'orbital-shell-v4';
 const SHELL = [
   './index.html', './manifest.webmanifest',
-  './css/tokens.css', './css/layout.css', './css/components.css', './css/rose-theme.css',
+  './css/fonts.css', './css/tokens.css', './css/layout.css', './css/components.css', './css/rose-theme.css', './css/features.css',
   './js/customizations.js', './js/main.js',
+  './assets/fonts/bangers-latin.woff2', './assets/fonts/fredoka-latin-variable.woff2', './assets/fonts/jetbrains-mono-latin-variable.woff2',
+  './vendor/three/three.module.js',
   './assets/orbital-icon-192.png', './assets/orbital-icon-512.png'
 ];
 
