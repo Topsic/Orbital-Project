@@ -1,4 +1,4 @@
-const CACHE_NAME = 'orbital-shell-v3';
+const CACHE_NAME = 'orbital-shell-v4';
 const SHELL = [
   './index.html', './manifest.webmanifest',
   './css/fonts.css', './css/tokens.css', './css/layout.css', './css/components.css', './css/rose-theme.css', './css/features.css',

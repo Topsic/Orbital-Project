@@ -22,6 +22,8 @@ export const SITE_INFO = {
   thirdParties: [
     { name: 'esm.sh', purpose: 'client Supabase (bibliothèque de connexion à la base)', data: 'adresse IP et navigateur, transmis au chargement' },
     { name: 'GitHub (api.github.com)', purpose: 'afficher la dernière activité des dépôts dans les fiches', data: 'adresse IP et navigateur, transmis à l’ouverture d’une fiche liée à GitHub' },
+    { name: 'GitHub (opengraph.githubassets.com)', purpose: 'image d’aperçu des projets liés à un dépôt GitHub', data: 'adresse IP et navigateur, transmis à l’affichage de la vitrine' },
+    { name: 'thum.io', purpose: 'capture d’écran d’aperçu des projets qui ont un lien de site', data: 'adresse IP et navigateur, transmis à l’affichage de la vitrine' },
     { name: 'Supabase', purpose: 'base de données des projets, images et connexion administrateur', data: 'adresse IP ; pour l’administrateur seulement : e-mail et session de connexion' }
   ],
   updatedAt: '11 décembre 2026'

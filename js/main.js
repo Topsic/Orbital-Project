@@ -1,15 +1,15 @@
 // js/main.js
 import { initPrivacy, readConsentedItem, writeConsentedItem } from './core/privacy.js';
 import { toggleAudio, setAudioEnabled, playUiTick } from './core/audio.js';
-import { initShowcaseView } from './ui/showcase-view.js';
+import { initShowcaseView, setReactionsBackend } from './ui/showcase-view.js';
 import { initProjectStore } from './data/project-store.js';
 
 // Adresses partageables : #/vitrine, #/parcours, #/projet/<id>…
-const VIEW_KEYS = ['manifeste', 'vitrine', 'parcours', 'univers', 'lancer', 'coffre'];
+const VIEW_KEYS = ['accueil', 'vitrine', 'parcours', 'univers', 'lancer', 'coffre'];
 function parseRoute(hash = window.location.hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => decodeURIComponent(p));
   if (parts[0] === 'projet' && parts[1]) return { view: 'vitrine', projectId: parts[1] };
-  return { view: VIEW_KEYS.includes(parts[0]) ? parts[0] : 'manifeste', projectId: null };
+  return { view: VIEW_KEYS.includes(parts[0]) ? parts[0] : 'accueil', projectId: null };
 }
 export function projectLink(id) {
   return `${window.location.origin}${window.location.pathname}#/projet/${encodeURIComponent(String(id))}`;
@@ -35,7 +35,7 @@ function syncHeroCanvas(activeView) {
       c.classList.remove('hero-canvas-layer', 'is-offscreen');
       return;
     }
-    const onHome = activeView === 'manifeste';
+    const onHome = activeView === 'accueil';
     c.classList.add('hero-canvas-layer');
     c.classList.toggle('is-offscreen', !onHome);
   });
@@ -128,7 +128,7 @@ async function bootstrap() {
 
   let spaceScene = null;
   let spaceSceneDirty = false;
-  let activeView = 'manifeste';
+  let activeView = 'accueil';
   let showcaseController = null;
 
   const tabButtons = Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
@@ -138,7 +138,7 @@ async function bootstrap() {
     if (!targetView || !VIEW_KEYS.includes(targetView)) return;
     activeView = targetView;
     if (updateHash && parseRoute().view !== targetView) history.pushState(null, '', `#/${targetView}`);
-    document.title = `${{ manifeste: 'Accueil', vitrine: 'Vitrine', parcours: 'Parcours', univers: 'Univers 3D', lancer: 'Lancer le dé', coffre: 'Coffre' }[targetView]} · Orbital Project`;
+    document.title = `${{ accueil: 'Accueil', vitrine: 'Vitrine', parcours: 'Parcours', univers: 'Univers 3D', lancer: 'Lancer le dé', coffre: 'Coffre' }[targetView]} · Orbital Project`;
     window.dispatchEvent(new CustomEvent('orbital:view', { detail: { view: targetView } }));
 
     tabButtons.forEach((btn) => {
@@ -246,8 +246,11 @@ async function bootstrap() {
       },
       async onUpdateConcept(id, patch, { localOnly = false } = {}) {
         showcaseController.updateGame(id, patch);
-        if (spaceScene && typeof spaceScene.syncProject === 'function') spaceScene.syncProject(id, patch);
-        if (spaceScene) spaceSceneDirty = true;
+        // Avancement / journal / dates : la planète grandit en direct (effet « boing »), sans reconstruire l'univers.
+        const liveKeys = ['done', 'journal', 'startedAt', 'endedAt', 'status'];
+        const liveOnly = Object.keys(patch || {}).every((k) => liveKeys.includes(k));
+        const synced = spaceScene && typeof spaceScene.syncProject === 'function' && spaceScene.syncProject(id, patch);
+        if (spaceScene && !(liveOnly && synced)) spaceSceneDirty = true;
         if (projectStore.enabled && !localOnly) {
           const game = showcaseController.getGames().find((item) => String(item.id) === String(id));
           if (game) await projectStore.upsertProject(game);
@@ -273,12 +276,13 @@ async function bootstrap() {
     });
   });
 
-  document.querySelectorAll('[data-jump-view], [data-nav-target]').forEach((trigger) => {
-    trigger.addEventListener('click', (e) => {
-      e.preventDefault();
-      playUiTick();
-      switchView(trigger.dataset.jumpView || trigger.dataset.navTarget);
-    });
+  // Délégation : marche aussi pour les boutons créés plus tard (chapitres de l'accueil, etc.)
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest?.('[data-jump-view], [data-nav-target]');
+    if (!trigger) return;
+    e.preventDefault();
+    playUiTick();
+    switchView(trigger.dataset.jumpView || trigger.dataset.navTarget);
   });
 
   const camResetBtn = document.getElementById('btn-cam-reset');
@@ -317,8 +321,18 @@ async function bootstrap() {
     const journey = initJourneyView({ getGames: () => showcaseController.getGames(), onOpenProject: (id) => openProject(id) });
     window.addEventListener('orbital:catalog-changed', () => journey.render());
   }
+  // Mode présentation, fil des nouveautés et « À propos » (module facultatif).
+  const initShowtime = await loadOptional('./ui/showtime.js', 'initShowtime');
+  if (initShowtime) initShowtime({ getGames: () => showcaseController.getGames(), onOpenProject: (id) => openProject(id) });
+  // Réactions des visiteurs, seulement si Supabase est branché.
+  if (projectStore.enabled && typeof projectStore.readReactions === 'function') {
+    setReactionsBackend({ read: () => projectStore.readReactions(), add: (id, emoji) => projectStore.addReaction(id, emoji) });
+  }
   const initAchievements = await loadOptional('./ui/achievements.js', 'initAchievements');
   if (initAchievements) initAchievements();
+  // Version anglaise de l'interface (bouton EN / FR dans l'en-tête).
+  const initI18n = await loadOptional('./core/i18n.js', 'initI18n');
+  if (initI18n) initI18n();
 
   function applyRoute({ updateHash = false } = {}) {
     const route = parseRoute();

@@ -5,28 +5,29 @@ import { createEl, clearElement } from '../core/security.js';
 const EDITORIAL_CHAPTERS = [
   {
     index: '01 / 05',
-    title: 'Des mondes cartoon pleins d’énergie.',
-    copy: 'Orbital Project imagine des jeux vidéo expressifs où chaque rebond, chaque fusée et chaque rouage prend vie avec humour.'
+    title: 'Bienvenue à bord d’Orbital Project.',
+    copy: 'Ici, je range tous mes projets : jeux, sites, applis, bots et outils. Chacun est une planète qui grandit à mesure que j’avance.'
   },
   {
     index: '02 / 05',
-    title: 'Zéro prise de tête, pur plaisir de jeu.',
-    copy: 'Des silhouettes lisibles, des couleurs électriques et des sensations immédiates inspirées des grands dessins animés.'
+    title: 'D’une idée griffonnée à un monde habité.',
+    copy: 'Un projet commence en nuage de poussière. Chaque étape franchie le transforme : astéroïde, jeune planète, atmosphère, anneaux… jusqu’au monde terminé.'
   },
   {
     index: '03 / 05',
-    title: 'Artisanat spatial fait maison.',
-    copy: 'Chaque mécanique est sculptée à la main pour que le moindre saut ou virage soit un régal.'
+    title: 'Passé, présent, futur.',
+    copy: 'Les projets finis, ceux en chantier et les idées qui attendent leur tour : le Parcours raconte toute l’histoire, mois par mois.'
   },
   {
     index: '04 / 05',
-    title: 'De la main ouverte au poing prêt à bondir.',
-    copy: 'Nos prototypes prennent forme sous vos yeux à mesure que vous parcourez l’orbite du studio.'
+    title: 'Fait main, de la première ligne au lancement.',
+    copy: 'Chaque projet a son journal de bord : ce qui a été fait, ce qui coince, ce qui arrive. Rien n’est caché, tout avance.'
   },
   {
     index: '05 / 05',
-    title: 'Cinq planètes prêtes au décollage.',
-    copy: 'Embarquez dans le vaisseau cartoon ou parcourez nos jeux disponibles dans la vitrine.'
+    title: 'Prêt pour le décollage ?',
+    copy: 'Montez dans la fusée pour visiter la galaxie et vous poser sur les planètes, ou parcourez la vitrine des projets.',
+    actions: true
   }
 ];
 
@@ -105,7 +106,11 @@ export function initHeroHand3D({ trackEl, stickyEl, stageEl, progressBarEl, indi
         dataset: { step: String(idx) },
         children: [
           createEl(idx === 0 ? 'h1' : 'h2', { className: 'display-title', text: chap.title }),
-          createEl('p', { className: 'lead-copy', text: chap.copy })
+          createEl('p', { className: 'lead-copy', text: chap.copy }),
+          ...(chap.actions ? [createEl('div', { className: 'action-row', children: [
+            createEl('button', { className: 'btn btn--primary', text: 'Monter dans la fusée', attrs: { type: 'button' }, dataset: { jumpView: 'univers' } }),
+            createEl('button', { className: 'btn btn--secondary', text: 'Voir les projets', attrs: { type: 'button' }, dataset: { jumpView: 'vitrine' } })
+          ] })] : [])
         ]
       });
       stage.appendChild(article);

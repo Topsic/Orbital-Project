@@ -141,11 +141,11 @@ export function erasePersonalDataArt17() {
 }
 
 // Clés conservées tant que l'utilisateur ne demande pas l'effacement complet.
-const KEEP_KEYS = { consent: CONSENT_KEY, theme: 'orbital_theme_v3', audio: 'orbital_audio_enabled' };
+const KEEP_KEYS = { consent: CONSENT_KEY, theme: 'orbital_theme_v3', audio: 'orbital_audio_enabled', lang: 'orbital_lang' };
 
 function purgeAllLocalData(resetMemory, alsoKeep = []) {
   try {
-    const keep = resetMemory ? new Set() : new Set([KEEP_KEYS.consent, KEEP_KEYS.theme, ...alsoKeep.map((c) => KEEP_KEYS[c])]);
+    const keep = resetMemory ? new Set() : new Set([KEEP_KEYS.consent, KEEP_KEYS.theme, KEEP_KEYS.lang, ...alsoKeep.map((c) => KEEP_KEYS[c])]);
     const keysToRemove = [];
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const k = window.localStorage.key(i);

@@ -561,6 +561,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     const eGenre = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-genre', type: 'text', maxlength: 80 } });
     const eStack = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-stack', type: 'text', maxlength: 80 } });
     const eRepo = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-repo', type: 'url', maxlength: 200, placeholder: 'https://github.com/…' } });
+    const eSite = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-site', type: 'url', maxlength: 300, placeholder: 'https://… (site, démo, page de téléchargement)' } });
     const eTagline = createEl('textarea', { className: 'form-input vault-textarea', attrs: { id: 'vault-edit-tagline', rows: 3, maxlength: 300 } });
     const eKind = createEl('select', { className: 'form-input', attrs: { id: 'vault-edit-kind' }, children: PROJECT_KINDS.map((k) => createEl('option', { text: `${k.icon} ${k.label}`, attrs: { value: k.id } })) });
     const ePeriod = createEl('select', { className: 'form-input', attrs: { id: 'vault-edit-period' }, children: [
@@ -642,7 +643,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       const g = currentGame();
       const source = g ? (projectDrafts[String(g.id)] || g) : null;
       const has = !!g;
-      [eTitle, eCode, eStatus, eCat, eGenre, eStack, eRepo, eTagline, eKind, ePeriod, eStarted, eEnded, eJournalDate, eJournalText, eJournalAdd, eLanguages, eSystems, eTools, eOrbitColor, eOrbitRadius, eOrbitSpeed, eBodyRadius, eCoverUrl, eScreenshots, coverFile, screenshotsFile, eActPick, eActHead, eActCopy, eWipCode, saveBtn, saveDraftBtn, publishBtn, ...metricRows.flatMap((r) => [r.label, r.value])].forEach((c) => { c.disabled = !has; });
+      [eTitle, eCode, eStatus, eCat, eGenre, eStack, eRepo, eSite, eTagline, eKind, ePeriod, eStarted, eEnded, eJournalDate, eJournalText, eJournalAdd, eLanguages, eSystems, eTools, eOrbitColor, eOrbitRadius, eOrbitSpeed, eBodyRadius, eCoverUrl, eScreenshots, coverFile, screenshotsFile, eActPick, eActHead, eActCopy, eWipCode, saveBtn, saveDraftBtn, publishBtn, ...metricRows.flatMap((r) => [r.label, r.value])].forEach((c) => { c.disabled = !has; });
       resetBtn.disabled = !has || !originals.has(g.id);
       if (!g) { pendingDraft = null; publishBtn.disabled = true; clearElement(previewHost); return; }
       eTitle.value = source.title || '';
@@ -652,6 +653,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       eGenre.value = source.genre || '';
       eStack.value = source.stack || '';
       eRepo.value = source.repoUrl || '';
+      eSite.value = source.siteUrl || '';
       eTagline.value = source.tagline || '';
       eKind.value = getKind(source).id;
       ePeriod.value = ['passe', 'present', 'futur'].includes(source.period) ? source.period : '';
@@ -740,6 +742,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       field('Projet à modifier', pickSelect, 'vault-edit-pick'),
       createEl('div', { className: 'vault-field-row', children: [field('Nom', eTitle, 'vault-edit-title'), field('Code projet', eCode, 'vault-edit-code'), field('Statut', eStatus, 'vault-edit-status'), field('Catégorie', eCat, 'vault-edit-cat')] }),
       createEl('div', { className: 'vault-field-row', children: [field('Genre', eGenre, 'vault-edit-genre'), field('Technologie principale', eStack, 'vault-edit-stack'), field('Lien du dépôt HTTPS', eRepo, 'vault-edit-repo')] }),
+      createEl('div', { className: 'vault-field-row', children: [field('Lien du site ou de la démo (aperçu automatique)', eSite, 'vault-edit-site')] }),
       field('Résumé affiché sur la carte', eTagline, 'vault-edit-tagline'),
       createEl('h4', { className: 'vault-subtitle', text: 'Type et place dans le Parcours' }),
       createEl('div', { className: 'vault-field-row', children: [field('Type de projet', eKind, 'vault-edit-kind'), field('Période (frise)', ePeriod, 'vault-edit-period')] }),
@@ -774,6 +777,8 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       if (!g) throw new Error('Choisissez un projet à modifier.');
       stashAct();
       const repo = eRepo.value.trim();
+      const site = eSite.value.trim();
+      if (site && !/^https:\/\/[^\s]+$/i.test(site)) throw new Error('Le lien du site doit commencer par https://');
       if (eTitle.value.trim().length < 3) throw new Error('Le nom doit contenir au moins 3 caractères.');
       if (!STATUSES.includes(eStatus.value)) throw new Error('Choisissez un statut valide.');
       if (!['prototype', 'production', 'archive'].includes(eCat.value)) throw new Error('Choisissez une catégorie valide.');
@@ -794,7 +799,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
         ...g,
         title: eTitle.value.trim(), code: eCode.value.trim() || g.code || 'PRJ',
         status: eStatus.value, filterKey: eCat.value, genre: eGenre.value.trim(), stack: eStack.value.trim(),
-        repoUrl: repo, tagline: eTagline.value.trim(),
+        repoUrl: repo, siteUrl: site, tagline: eTagline.value.trim(),
         languages: eLanguages.value.split(/[,;|]/).map((v) => v.trim()).filter(Boolean),
         systems: eSystems.value.split(/[,;|]/).map((v) => v.trim()).filter(Boolean),
         tools: eTools.value.split(/[,;|]/).map((v) => v.trim()).filter(Boolean),

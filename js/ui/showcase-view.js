@@ -6,6 +6,54 @@ import { ROADMAP_PHASES, getProgress, getDoneList, buildTutorial } from '../data
 import { PROJECT_KINDS } from '../data/project-kinds.js';
 import { getKind, getStage, getJournal, formatMonth } from '../data/project-meta.js';
 
+// ---------- Réactions des visiteurs (branchées sur Supabase par main.js) ----------
+const REACTION_EMOJIS = ['🚀', '❤️', '⭐', '😂'];
+let reactionsBackend = null;
+let reactionsCache = null;
+const reactedThisVisit = new Set();
+export function setReactionsBackend(backend) {
+  reactionsBackend = backend;
+  reactionsCache = null;
+}
+function reactionsRow(game) {
+  if (!reactionsBackend) return null;
+  const row = createEl('div', { className: 'reactions', attrs: { role: 'group', 'aria-label': `Réagir à ${game.title}` } });
+  const buttons = REACTION_EMOJIS.map((emoji) => {
+    const count = createEl('span', { className: 'reactions__count', text: '0' });
+    const btn = createEl('button', { className: 'reactions__btn', attrs: { type: 'button', 'aria-label': `Réagir ${emoji}` }, children: [createEl('span', { text: emoji, attrs: { 'aria-hidden': 'true' } }), count] });
+    btn.addEventListener('click', async () => {
+      const key = `${game.id}|${emoji}`;
+      if (reactedThisVisit.has(key)) return;
+      reactedThisVisit.add(key);
+      btn.classList.add('is-done');
+      btn.disabled = true;
+      count.textContent = String(Number(count.textContent) + 1);
+      try {
+        const n = await reactionsBackend.add(game.id, emoji);
+        if (n) count.textContent = String(n);
+      } catch { /* le compteur local suffit */ }
+    });
+    return { emoji, btn, count };
+  });
+  row.append(createEl('span', { className: 'reactions__label', text: 'Votre avis :' }), ...buttons.map((b) => b.btn));
+  (reactionsCache = reactionsCache || reactionsBackend.read()).then((map) => {
+    if (!map) { row.remove(); return; } // table pas encore créée : on cache les réactions
+    const counts = map.get(String(game.id)) || {};
+    buttons.forEach((b) => { if (!b.btn.disabled) b.count.textContent = String(counts[b.emoji] || 0); });
+  }).catch(() => row.remove());
+  return row;
+}
+
+/** Aperçu automatique : capture du site (lien « site / démo ») ou image de partage du dépôt GitHub. */
+export function previewUrl(game) {
+  if (/^https:\/\//i.test(String(game?.coverUrl || ''))) return game.coverUrl;
+  const site = String(game?.siteUrl || '').trim();
+  if (/^https:\/\/[^\s]+$/i.test(site)) return `https://image.thum.io/get/width/960/crop/600/noanimate/${site}`;
+  const m = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i.exec(String(game?.repoUrl || '').trim());
+  if (m) return `https://opengraph.githubassets.com/orbital/${m[1]}/${m[2]}`;
+  return '';
+}
+
 // Infos publiques des dépôts GitHub (dernier push, étoiles, langage), gardées en mémoire seulement.
 const githubCache = new Map();
 function parseGithubRepo(url) {
@@ -213,6 +261,11 @@ function buildFiche(game, handlers) {
   if (dates.length) fiche.appendChild(createEl('p', { className: 'fiche__dates', text: dates.join(', ') + '.' }));
   const gh = githubPanel(game);
   if (gh) fiche.appendChild(gh);
+  const reactions = reactionsRow(game);
+  if (reactions) fiche.appendChild(reactions);
+  if (/^https:\/\//i.test(game.siteUrl || '')) {
+    fiche.appendChild(createEl('a', { className: 'fiche__repo', text: 'Ouvrir le site / la démo', attrs: { href: game.siteUrl, target: '_blank', rel: 'noopener noreferrer' } }));
+  }
   if (/^https:\/\//i.test(game.repoUrl || '')) {
     fiche.appendChild(createEl('a', { className: 'fiche__repo', text: 'Voir le dépôt', attrs: { href: game.repoUrl, target: '_blank', rel: 'noopener noreferrer' } }));
   }
@@ -301,8 +354,11 @@ function buildCard(game, handlers) {
     ] }),
     createEl('p', { className: 'game-card__summary', text: game.tagline || '' })
   ];
-  if (/^https:\/\//i.test(String(game.coverUrl || ''))) {
-    cardContent.unshift(createEl('img', { className: 'game-card__cover', attrs: { src: game.coverUrl, alt: `Illustration de ${game.title}`, loading: 'lazy' } }));
+  const preview = previewUrl(game);
+  if (preview) {
+    const img = createEl('img', { className: 'game-card__cover', attrs: { src: preview, alt: `Aperçu de ${game.title}`, loading: 'lazy', referrerpolicy: 'no-referrer' } });
+    img.addEventListener('error', () => img.remove(), { once: true });
+    cardContent.unshift(img);
   }
   if (handlers.isUnlocked()) {
     cardContent.push(createEl('div', { className: 'game-card__progress', children: [

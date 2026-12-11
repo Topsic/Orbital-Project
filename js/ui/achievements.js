@@ -13,6 +13,9 @@ const ACHIEVEMENTS = [
   { id: 'curieux', icon: '🔍', title: 'Curieux', text: 'Ouvrir la fiche de trois projets différents.' },
   { id: 'chanceux', icon: '🎲', title: 'Chanceux', text: 'Lancer le dé pour choisir un projet.' },
   { id: 'partageur', icon: '🔗', title: 'Partageur', text: 'Copier le lien d’un projet.' },
+  { id: 'astronaute', icon: '👩‍🚀', title: 'Astronaute', text: 'Se poser sur la surface d’une planète.' },
+  { id: 'chasseur', icon: '⭐', title: 'Chasseur d’étoiles', text: 'Ramasser les 5 étoiles de la mission du jour.' },
+  { id: 'guide', icon: '🗺️', title: 'Touriste', text: 'Suivre la visite guidée jusqu’au bout.' },
   { id: 'secret', icon: '🛸', title: '???', text: 'Un code venu des vieux jeux vidéo…', secretTitle: 'Code Konami', secretText: '↑ ↑ ↓ ↓ ← → ← → B A' }
 ];
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -95,6 +98,7 @@ export function initAchievements() {
     if (v === 'univers') unlock('pilote');
     if (viewsSeen.size >= 6) unlock('explorateur');
   });
+  window.addEventListener('orbital:achievement', (e) => { if (e.detail?.id) unlock(e.detail.id); });
   window.addEventListener('orbital:project-opened', (e) => {
     if (e.detail?.id) projectsSeen.add(String(e.detail.id));
     if (projectsSeen.size >= 3) unlock('curieux');

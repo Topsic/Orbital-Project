@@ -4,7 +4,7 @@ import { createEl } from '../core/security.js';
 import { playThrusterPulse, playUiTick } from '../core/audio.js';
 import { GAMES_CATALOG } from '../data/games.js';
 import { getProgress, getDoneList, ROADMAP_PHASES } from '../data/roadmap.js';
-import { getKind, getStage } from '../data/project-meta.js';
+import { getKind, getStage, getPeriod, formatMonth, normalizeMonth } from '../data/project-meta.js';
 
 const isProjectPublic = (game) => game?.status !== 'Indisponible' && game?.status !== 'Archivé';
 
@@ -166,30 +166,32 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   // Planètes cartoon : chaque projet est une planète qui GRANDIT avec son avancement
   // (nuage de poussière → astéroïde → jeune planète → atmosphère → anneaux → monde habité).
   // Sa couleur suit le type de projet ; la couleur choisie dans le Coffre teinte l'atmosphère et les anneaux.
+  // Les projets d'un même type forment une CONSTELLATION (même secteur de la galaxie, reliés en pointillés)
+  // et les idées du « futur » flottent en NÉBULEUSES colorées en bordure de galaxie.
   const STAGE_SIZE = { poussiere: 7, asteroide: 9, jeune: 12, atmosphere: 15, anneaux: 17, monde: 19 };
   const toHex = (css, fallback) => (/^#[0-9a-f]{6}$/i.test(css || '') ? parseInt(css.slice(1), 16) : fallback);
   const clickablePlanets = [];
-  const planets = GAMES_CATALOG.map((game, idx) => {
-    const isPublic = isProjectPublic(game);
-    const orbitRadius = 150 + idx * 66;
-    const stage = getStage(game);
-    const bodyRadius = STAGE_SIZE[stage.key] + (idx % 2);
+
+  // Texture douce et ronde pour les nébuleuses (dessinée une fois).
+  const puffTexture = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.5, 'rgba(255,255,255,.45)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+
+  function buildPlanetMesh(game, stage, bodyRadius, isNebula) {
     const kindColor = toHex(getKind(game).color, 0x8b5cf6);
     const accent = toHex(game.orbitColor, 0xfacc15);
-
-    const orbitGeo = new THREE.RingGeometry(orbitRadius - 0.8, orbitRadius + 0.8, 72);
-    orbitGeo.rotateX(-Math.PI * 0.5);
-    const orbitMesh = new THREE.Mesh(
-      orbitGeo,
-      new THREE.MeshBasicMaterial({ color: kindColor, side: THREE.DoubleSide, transparent: true, opacity: 0.3 })
-    );
-    scene.add(orbitMesh);
-    orbitMesh.visible = isPublic;
-
-    let mesh;
     const rockMat = new THREE.MeshToonMaterial({ color: 0x64748b, gradientMap });
+    let mesh;
     if (stage.key === 'poussiere') {
-      // Un petit noyau cliquable entouré de cailloux qui commencent à se rassembler.
       mesh = addToonMesh(scene, new THREE.IcosahedronGeometry(bodyRadius * 0.55, 0), 0x94a3b8, 1.12);
       for (let i = 0; i < 7; i += 1) {
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + (i % 3) * 0.6, 0), rockMat);
@@ -203,12 +205,24 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     } else {
       mesh = addToonMesh(scene, new THREE.SphereGeometry(bodyRadius, 24, 20), kindColor, 1.08);
     }
-    mesh.visible = isPublic;
-    mesh.userData.game = game;
-    mesh.userData.stage = stage.key;
-    clickablePlanets.push(mesh);
+    mesh.userData.baseScale = mesh.scale.clone();
 
-    // Cratères (à partir du stade astéroïde)
+    if (isNebula) {
+      // Nébuleuse : nuages colorés aux teintes du type, qui respirent doucement.
+      const nebula = new THREE.Group();
+      const tints = [kindColor, accent, 0xec4899, 0x38bdf8];
+      for (let i = 0; i < 14; i += 1) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTexture, color: tints[i % tints.length], transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const r = 14 + (i % 4) * 7;
+        const th = (i / 14) * Math.PI * 2;
+        sp.position.set(Math.cos(th) * r, ((i % 5) - 2) * 4, Math.sin(th) * r * 0.7);
+        sp.scale.setScalar(26 + (i % 3) * 12);
+        nebula.add(sp);
+      }
+      mesh.add(nebula);
+      mesh.userData.nebula = nebula;
+    }
+
     if (stage.index >= 1) {
       const craterMat = new THREE.MeshToonMaterial({ color: 0x0f172a, gradientMap });
       const c1 = new THREE.Mesh(new THREE.SphereGeometry(bodyRadius * 0.24, 12, 10), craterMat);
@@ -220,28 +234,18 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
       c2.position.set(-bodyRadius * 0.55, bodyRadius * 0.58, -bodyRadius * 0.25);
       mesh.add(c2);
     }
-
-    // Atmosphère (à partir de 57 %)
     if (stage.index >= 3) {
-      const atmo = new THREE.Mesh(
+      mesh.add(new THREE.Mesh(
         new THREE.SphereGeometry(bodyRadius * 1.22, 24, 20),
         new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.18, depthWrite: false })
-      );
-      mesh.add(atmo);
+      ));
     }
-
-    // Anneaux (à partir de 86 %)
     if (stage.index >= 4) {
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(bodyRadius * 1.65, 1.4, 10, 48),
-        new THREE.MeshBasicMaterial({ color: accent })
-      );
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(bodyRadius * 1.65, 1.4, 10, 48), new THREE.MeshBasicMaterial({ color: accent }));
       ring.rotation.x = Math.PI * 0.42;
       ring.rotation.y = 0.25;
       mesh.add(ring);
     }
-
-    // Lunes : une à partir de 57 %, deux pour un projet terminé
     const moonPivot = new THREE.Group();
     mesh.add(moonPivot);
     if (stage.index >= 3) {
@@ -251,7 +255,6 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     if (stage.index >= 5) {
       const moon2 = addToonMesh(moonPivot, new THREE.SphereGeometry(bodyRadius * 0.2, 12, 10), 0xf4f1ea, 1.1);
       moon2.position.set(-bodyRadius * 2.4, -3, bodyRadius * 0.6);
-      // Lumières de villes : le monde est habité !
       const lightMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
       for (let i = 0; i < 9; i += 1) {
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.7, 6, 6), lightMat);
@@ -261,19 +264,127 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
         mesh.add(dot);
       }
     }
+    mesh.userData.game = game;
+    mesh.userData.stage = stage.key;
+    return { mesh, moonPivot };
+  }
+
+  // --- Disposition en constellations : un secteur angulaire par type de projet ---
+  const kindOrder = [];
+  GAMES_CATALOG.forEach((g) => { const k = getKind(g).id; if (!kindOrder.includes(k)) kindOrder.push(k); });
+  const kindSlots = new Map(kindOrder.map((k) => [k, 0]));
+  const SECTOR = (Math.PI * 2) / Math.max(1, kindOrder.length);
+
+  const planets = GAMES_CATALOG.map((game, idx) => {
+    const isPublic = isProjectPublic(game);
+    const kind = getKind(game);
+    const slot = kindSlots.get(kind.id);
+    kindSlots.set(kind.id, slot + 1);
+    const isNebula = getPeriod(game) === 'futur';
+    const orbitRadius = (isNebula ? 620 : 190) + slot * 78 + (kindOrder.indexOf(kind.id) % 2) * 30;
+    const stage = getStage(game);
+    const bodyRadius = STAGE_SIZE[stage.key] + (idx % 2);
+    const kindColor = toHex(kind.color, 0x8b5cf6);
+
+    const orbitGeo = new THREE.RingGeometry(orbitRadius - 0.8, orbitRadius + 0.8, 96);
+    orbitGeo.rotateX(-Math.PI * 0.5);
+    const orbitMesh = new THREE.Mesh(orbitGeo, new THREE.MeshBasicMaterial({ color: kindColor, side: THREE.DoubleSide, transparent: true, opacity: isNebula ? 0.12 : 0.26 }));
+    scene.add(orbitMesh);
+    orbitMesh.visible = isPublic;
+
+    const { mesh, moonPivot } = buildPlanetMesh(game, stage, bodyRadius, isNebula);
+    mesh.visible = isPublic;
+    clickablePlanets.push(mesh);
 
     return {
       game,
+      kindId: kind.id,
+      kindLabel: `${kind.icon} ${kind.label}`,
+      kindColor,
       mesh,
       orbitMesh,
       moonPivot,
       orbitRadius,
       bodyRadius,
       stage,
-      angle: 0.55 + idx * 1.1,
-      speed: 0.24 - idx * 0.03
+      isNebula,
+      // Même secteur et même vitesse pour tout un type : la constellation reste groupée.
+      angle: kindOrder.indexOf(kind.id) * SECTOR + slot * 0.32 + (isNebula ? 0.15 : 0),
+      speed: isNebula ? 0.012 : 0.035,
+      growFx: null,
+      timeScale: 1
     };
   });
+
+  // Lignes pointillées entre les planètes d'une même constellation
+  const constellationLines = kindOrder.map((kindId) => {
+    const members = planets.filter((p) => p.kindId === kindId && !p.isNebula);
+    if (members.length < 2) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(members.length * 3), 3));
+    const line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: members[0].kindColor, dashSize: 10, gapSize: 8, transparent: true, opacity: 0.75 }));
+    scene.add(line);
+    return { line, members };
+  }).filter(Boolean);
+
+  // Étincelles cartoon (croissance d'une planète, étoile ramassée…)
+  const sparkBursts = [];
+  const sparkGeo = new THREE.OctahedronGeometry(1.4, 0);
+  function sparkBurst(position, color = 0xfacc15, count = 18) {
+    const group = new THREE.Group();
+    group.position.copy(position);
+    const parts = [];
+    for (let i = 0; i < count; i += 1) {
+      const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xffffff : color, transparent: true }));
+      const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize();
+      parts.push({ m, vel: dir.multiplyScalar(30 + Math.random() * 40) });
+      group.add(m);
+    }
+    scene.add(group);
+    sparkBursts.push({ group, parts, life: 0 });
+  }
+  function updateSparks(dt) {
+    for (let i = sparkBursts.length - 1; i >= 0; i -= 1) {
+      const b = sparkBursts[i];
+      b.life += dt;
+      b.parts.forEach(({ m, vel }) => {
+        m.position.addScaledVector(vel, dt);
+        vel.multiplyScalar(0.92);
+        m.rotation.x += dt * 6;
+        m.material.opacity = Math.max(0, 1 - b.life / 1.2);
+      });
+      if (b.life > 1.2) { scene.remove(b.group); sparkBursts.splice(i, 1); }
+    }
+  }
+
+  // Effet « boing » : rebond élastique quand une planète change de stade.
+  function elastic(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return Math.pow(2, -10 * t) * Math.sin((t - 0.075) * (2 * Math.PI) / 0.3) + 1;
+  }
+  function regrowPlanet(p) {
+    const newStage = getStage(p.game);
+    if (newStage.key === p.stage.key) return false;
+    const grew = newStage.index > p.stage.index;
+    const old = p.mesh;
+    const idxInList = planets.indexOf(p);
+    p.stage = newStage;
+    p.bodyRadius = STAGE_SIZE[newStage.key] + (idxInList % 2);
+    const built = buildPlanetMesh(p.game, newStage, p.bodyRadius, p.isNebula);
+    built.mesh.position.copy(old.position);
+    built.mesh.visible = old.visible;
+    scene.remove(old);
+    const ci = clickablePlanets.indexOf(old);
+    if (ci >= 0) clickablePlanets[ci] = built.mesh;
+    p.mesh = built.mesh;
+    p.moonPivot = built.moonPivot;
+    p.growFx = { t: 0, from: grew ? 0.45 : 1.4 };
+    sparkBurst(p.mesh.position, p.kindColor, grew ? 26 : 10);
+    if (p.labelEl) p.labelEl.style.setProperty('--planet', '#' + (p.mesh.material.color?.getHexString?.() || 'ffffff'));
+    playThrusterPulse(0.35);
+    return true;
+  }
 
   // Astéroïdes cartoon
   const asteroidCount = 90;
@@ -718,7 +829,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   let lastThrusterSound = 0;
 
   const keys = new Set();
-  const touchInput = { vertical: 0 };
+  const touchInput = { vertical: 0, forward: 0, turn: 0 };
 
   let modeSwitchBtn = null;
   const verticalControlButtons = [];
@@ -1133,6 +1244,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     const w = Math.max(320, rect.width || window.innerWidth);
     const h = Math.max(320, rect.height || (window.innerHeight - 64));
     renderer.setSize(w, h, false);
+    if (landed) landed.surface.resize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -1173,12 +1285,34 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
       if (!paused) p.angle += p.speed * dt;
       p.mesh.position.set(
         Math.cos(p.angle) * p.orbitRadius,
-        Math.sin(p.angle * 1.4) * 14,
+        Math.sin(p.angle * 1.4) * 14 + (p.isNebula ? 40 : 0),
         Math.sin(p.angle) * p.orbitRadius
       );
       p.mesh.rotation.y += 0.45 * dt;
       p.moonPivot.rotation.y += 1.4 * dt;
+      // Échelle = rebond de croissance × machine à remonter le temps
+      let k = p.timeScale;
+      if (p.growFx) {
+        p.growFx.t += dt / 1.3;
+        k *= p.growFx.from + (1 - p.growFx.from) * elastic(p.growFx.t);
+        if (p.growFx.t >= 1) p.growFx = null;
+      }
+      const base = p.mesh.userData.baseScale;
+      p.mesh.scale.set(base.x * k, base.y * k, base.z * k);
+      if (p.mesh.userData.nebula) {
+        p.mesh.userData.nebula.rotation.y -= 0.12 * dt;
+        p.mesh.userData.nebula.scale.setScalar(1 + Math.sin(timeSec * 0.8 + p.angle) * 0.06);
+      }
     }
+    constellationLines.forEach(({ line, members }) => {
+      const arr = line.geometry.attributes.position.array;
+      members.forEach((m, i) => { arr[i * 3] = m.mesh.position.x; arr[i * 3 + 1] = m.mesh.position.y; arr[i * 3 + 2] = m.mesh.position.z; });
+      line.geometry.attributes.position.needsUpdate = true;
+      line.computeLineDistances();
+      line.visible = members.some((m) => m.mesh.visible && m.timeScale > 0.01);
+    });
+    updateSparks(dt);
+    if (typeof updateExtras === 'function') updateExtras(dt, timeSec);
 
     if (immersionMode === 'bridge') {
       camera.position.set(FLAGSHIP_ORIGIN.x, BRIDGE_CAM_Y, FLAGSHIP_ORIGIN.z - 1.4);
@@ -1235,6 +1369,8 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     if (keys.has('KeyA') || keys.has('ArrowLeft')) turnInput += 1;
     if (keys.has('Space')) verticalInput += 1;
     if (keys.has('KeyC')) verticalInput -= 1;
+    forwardInput += touchInput.forward;
+    turnInput += touchInput.turn;
 
     const manual = forwardInput !== 0 || turnInput !== 0 || verticalInput !== 0;
     if (manual && autopilot) cancelAutopilot();
@@ -1304,6 +1440,290 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     syncHud();
   }
 
+  // =====================================================================
+  // EXTRAS : atterrissage, visite guidée, machine à remonter le temps,
+  // mission étoiles du jour, joystick tactile.
+  // =====================================================================
+  const award = (id) => window.dispatchEvent(new CustomEvent('orbital:achievement', { detail: { id } }));
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Atterrissage ----------
+  let landed = null; // { planet, surface }
+  let surfaceModulePromise = null;
+  const landBtn = createEl('button', { className: 'btn btn--primary btn--sm', text: '🪂 Atterrir', attrs: { type: 'button' } });
+  arrivalCard.querySelector('.hud-arrival__actions')?.prepend(landBtn);
+  const surfaceHud = createEl('div', { className: 'hud-surface', attrs: { hidden: true, role: 'group', 'aria-label': 'Surface de la planète' } });
+  const surfaceTitle = createEl('p', { className: 'hud-surface__title' });
+  const surfaceInspect = createEl('button', { className: 'btn btn--primary btn--sm', text: 'Voir la fiche', attrs: { type: 'button' } });
+  const surfaceLeave = createEl('button', { className: 'btn btn--secondary btn--sm', text: '🚀 Décoller', attrs: { type: 'button' } });
+  surfaceHud.append(surfaceTitle, createEl('p', { className: 'hud-surface__hint', text: 'Glissez pour faire le tour du décor.' }), createEl('div', { className: 'hud-surface__actions', children: [surfaceInspect, surfaceLeave] }));
+  if (stageEl) stageEl.append(surfaceHud);
+
+  async function landOn(planet) {
+    if (!planet || landed) return;
+    playUiTick();
+    stopTour(false);
+    landBtn.disabled = true;
+    try {
+      surfaceModulePromise = surfaceModulePromise || import('./planet-surface.js');
+      const { createPlanetSurface } = await surfaceModulePromise;
+      const surface = createPlanetSurface({
+        THREE,
+        game: planet.game,
+        kind: getKind(planet.game),
+        stage: getStage(planet.game),
+        pct: getProgress(planet.game),
+        gradientMap
+      });
+      const size = renderer.getSize(new THREE.Vector2());
+      surface.resize(size.x, size.y);
+      landed = { planet, surface };
+      surfaceTitle.textContent = `${getKind(planet.game).icon} ${planet.game.title}`;
+      surfaceHud.hidden = false;
+      stageEl?.classList.add('is-landed');
+      if (sectorEl) sectorEl.textContent = `SURFACE : ${planet.game.title.toUpperCase()}`;
+      playThrusterPulse(0.5);
+      award('astronaute');
+    } catch (err) {
+      console.warn('Atterrissage impossible', err);
+    } finally {
+      landBtn.disabled = false;
+    }
+  }
+  function takeOff() {
+    if (!landed) return;
+    playUiTick();
+    landed.surface.dispose();
+    landed = null;
+    surfaceHud.hidden = true;
+    stageEl?.classList.remove('is-landed');
+    syncHud();
+  }
+  landBtn.addEventListener('click', () => { if (autopilot) landOn(autopilot.planet); });
+  surfaceInspect.addEventListener('click', () => { playUiTick(); if (landed && typeof onInspectGame === 'function') onInspectGame(landed.planet.game); });
+  surfaceLeave.addEventListener('click', takeOff);
+
+  // ---------- Barre d'outils de l'univers ----------
+  const toolbar = createEl('div', { className: 'hud-toolbar', attrs: { role: 'group', 'aria-label': 'Outils de l’univers' } });
+  const tourBtn = createEl('button', { className: 'btn btn--secondary btn--sm', text: '🗺️ Visite guidée', attrs: { type: 'button', 'aria-pressed': 'false' } });
+  const timeBtn = createEl('button', { className: 'btn btn--secondary btn--sm', text: '⏳ Remonter le temps', attrs: { type: 'button', 'aria-pressed': 'false' } });
+  const missionBadge = createEl('span', { className: 'hud-mission', attrs: { role: 'status' } });
+  toolbar.append(tourBtn, timeBtn, missionBadge);
+
+  // ---------- Visite guidée ----------
+  let tour = null; // { list, i, wait }
+  const bubble = createEl('div', { className: 'hud-bubble', attrs: { hidden: true, role: 'status', 'aria-live': 'polite' } });
+  const bubbleTitle = createEl('strong', { className: 'hud-bubble__title' });
+  const bubbleText = createEl('p', { className: 'hud-bubble__text' });
+  const bubbleStep = createEl('span', { className: 'hud-bubble__step' });
+  const bubbleNext = createEl('button', { className: 'btn btn--primary btn--sm', text: 'Suivant ›', attrs: { type: 'button' } });
+  const bubbleStop = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Arrêter', attrs: { type: 'button' } });
+  bubble.append(bubbleStep, bubbleTitle, bubbleText, createEl('div', { className: 'hud-bubble__actions', children: [bubbleNext, bubbleStop] }));
+
+  function tourGoTo(i) {
+    if (!tour) return;
+    if (i >= tour.list.length) { award('guide'); stopTour(true); return; }
+    tour.i = i;
+    tour.wait = 0;
+    tour.shown = false;
+    bubble.hidden = true;
+    travelTo(tour.list[i]);
+  }
+  function startTour() {
+    if (landed) takeOff();
+    const list = planets.filter((p) => isProjectPublic(p.game) && p.timeScale > 0.01)
+      .sort((a, b) => getProgress(b.game) - getProgress(a.game));
+    if (!list.length) return;
+    tour = { list, i: 0, wait: 0, shown: false };
+    tourBtn.setAttribute('aria-pressed', 'true');
+    tourBtn.textContent = '⏹ Fin de visite';
+    tourGoTo(0);
+  }
+  function stopTour(finished) {
+    if (!tour) return;
+    tour = null;
+    bubble.hidden = true;
+    tourBtn.setAttribute('aria-pressed', 'false');
+    tourBtn.textContent = '🗺️ Visite guidée';
+    if (finished) {
+      bubbleStep.textContent = '';
+      bubbleTitle.textContent = 'Fin de la visite !';
+      bubbleText.textContent = 'Vous avez fait le tour de la galaxie. Pilotez librement ou posez-vous sur une planète.';
+      bubble.hidden = false;
+      bubbleNext.hidden = true;
+      setTimeout(() => { if (!tour) bubble.hidden = true; bubbleNext.hidden = false; }, 4500);
+    }
+  }
+  tourBtn.addEventListener('click', () => { playUiTick(); if (tour) stopTour(false); else startTour(); });
+  bubbleNext.addEventListener('click', () => { playUiTick(); if (tour) tourGoTo(tour.i + 1); });
+  bubbleStop.addEventListener('click', () => { playUiTick(); stopTour(false); });
+
+  function updateTour(dt) {
+    if (!tour) return;
+    if (!autopilot) { stopTour(false); return; } // le pilote a repris la main
+    if (autopilot.phase !== 'docked') return;
+    const p = tour.list[tour.i];
+    if (!tour.shown) {
+      tour.shown = true;
+      const kind = getKind(p.game);
+      bubbleStep.textContent = `Étape ${tour.i + 1} / ${tour.list.length} · ${kind.icon} ${kind.label}`;
+      bubbleTitle.textContent = p.game.title;
+      bubbleText.textContent = `${p.game.tagline || ''} — ${p.stage.label}, ${getProgress(p.game)} % terminé.`;
+      bubbleNext.textContent = tour.i + 1 >= tour.list.length ? 'Terminer ✓' : 'Suivant ›';
+      bubble.hidden = false;
+    }
+    tour.wait += dt;
+    if (tour.wait > 9) tourGoTo(tour.i + 1);
+  }
+
+  // ---------- Machine à remonter le temps ----------
+  const monthIndex = (m) => { const v = normalizeMonth(m); if (!v) return null; const [y, mo] = v.split('-').map(Number); return y * 12 + (mo - 1); };
+  const nowIdx = (() => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); })();
+  const starts = planets.map((p) => monthIndex(p.game.startedAt)).filter((v) => v !== null);
+  const timeMin = Math.min(nowIdx - 1, ...(starts.length ? starts : [nowIdx - 12]));
+  const timeMax = Math.max(nowIdx, ...starts);
+  const timePanel = createEl('div', { className: 'hud-timeline', attrs: { hidden: true } });
+  const timeLabel = createEl('span', { className: 'hud-timeline__label' });
+  const timePlay = createEl('button', { className: 'btn btn--primary btn--sm', text: '▶', attrs: { type: 'button', 'aria-label': 'Lire l’histoire de l’univers' } });
+  const timeRange = createEl('input', { attrs: { type: 'range', min: String(timeMin), max: String(timeMax), step: '1', value: String(timeMax), 'aria-label': 'Date affichée dans l’univers' } });
+  timePanel.append(timePlay, timeRange, timeLabel);
+  let timeOn = false;
+  let timePlaying = false;
+  let timeCursor = timeMax;
+  const fmtIdx = (i) => formatMonth(`${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
+
+  function applyTime(cursor) {
+    timeCursor = cursor;
+    timeRange.value = String(Math.round(cursor));
+    timeLabel.textContent = fmtIdx(Math.round(cursor));
+    planets.forEach((p) => {
+      if (!timeOn) { p.timeScale = 1; return; }
+      const start = monthIndex(p.game.startedAt) ?? timeMin;
+      const end = monthIndex(p.game.endedAt) ?? (getPeriod(p.game) === 'futur' ? start + 6 : timeMax);
+      const span = Math.max(1, end - start);
+      // Apparition « pop », puis croissance jusqu'à sa taille du jour
+      const t = (cursor - start) / span;
+      p.timeScale = cursor < start ? 0.001 : Math.max(0.25, Math.min(1, 0.25 + t * 0.75));
+      const visible = isProjectPublic(p.game) && cursor >= start;
+      if (p.labelEl) p.labelEl.classList.toggle('is-future', !visible);
+    });
+  }
+  function setTimeMode(on) {
+    timeOn = on;
+    timePanel.hidden = !on;
+    timeBtn.setAttribute('aria-pressed', String(on));
+    timeBtn.textContent = on ? '⏳ Retour au présent' : '⏳ Remonter le temps';
+    timePlaying = false;
+    timePlay.textContent = '▶';
+    applyTime(on ? timeMin : timeMax);
+    if (on) { timePlaying = true; timePlay.textContent = '⏸'; }
+  }
+  timeBtn.addEventListener('click', () => { playUiTick(); setTimeMode(!timeOn); });
+  timePlay.addEventListener('click', () => {
+    playUiTick();
+    if (timeCursor >= timeMax) applyTime(timeMin);
+    timePlaying = !timePlaying;
+    timePlay.textContent = timePlaying ? '⏸' : '▶';
+  });
+  timeRange.addEventListener('input', () => { timePlaying = false; timePlay.textContent = '▶'; applyTime(Number(timeRange.value)); });
+
+  function updateTime(dt) {
+    if (!timeOn || !timePlaying) return;
+    const months = Math.max(1, timeMax - timeMin);
+    const next = Math.min(timeMax, timeCursor + dt * Math.max(1.5, months / 12));
+    const before = new Set(planets.filter((p) => p.timeScale > 0.01).map((p) => p));
+    applyTime(next);
+    planets.forEach((p) => { if (p.timeScale > 0.01 && !before.has(p) && p.mesh.visible) sparkBurst(p.mesh.position, p.kindColor, 14); });
+    if (next >= timeMax) { timePlaying = false; timePlay.textContent = '↺'; }
+  }
+
+  // ---------- Mission du jour : 5 étoiles autour de la planète la plus avancée ----------
+  const missionStars = [];
+  const STAR_COUNT = 5;
+  let missionDone = false;
+  const starShape = new THREE.Shape();
+  for (let i = 0; i < 10; i += 1) {
+    const r = i % 2 === 0 ? 4 : 1.8;
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 1.2, bevelEnabled: false });
+  starGeo.center();
+  const missionHost = planets.filter((p) => isProjectPublic(p.game) && !p.isNebula)
+    .sort((a, b) => getProgress(b.game) - getProgress(a.game))[0] || null;
+  if (missionHost) {
+    const day = Math.floor(Date.now() / 86400000);
+    for (let i = 0; i < STAR_COUNT; i += 1) {
+      const star = addToonMesh(scene, starGeo, 0xfacc15, 1.12);
+      star.userData.slot = { a: (i / STAR_COUNT) * Math.PI * 2 + (day % 7) * 0.4, r: missionHost.bodyRadius * 3 + 22 + (i % 2) * 14, y: ((i * 37 + day) % 5 - 2) * 9 };
+      missionStars.push(star);
+    }
+  }
+  function syncMission() {
+    const got = STAR_COUNT - missionStars.filter((s) => s.visible).length;
+    missionBadge.hidden = !missionHost;
+    missionBadge.textContent = missionDone ? '⭐ Mission réussie !' : `⭐ ${got}/${STAR_COUNT} étoiles${missionHost ? ` · près de ${missionHost.game.title}` : ''}`;
+    missionBadge.classList.toggle('is-done', missionDone);
+  }
+  syncMission();
+  const _starWorld = new THREE.Vector3();
+  function updateMission(dt, timeSec) {
+    if (!missionHost) return;
+    missionStars.forEach((s, i) => {
+      if (!s.visible) return;
+      const sl = s.userData.slot;
+      _starWorld.set(Math.cos(sl.a + timeSec * 0.15) * sl.r, sl.y + Math.sin(timeSec * 2 + i) * 2, Math.sin(sl.a + timeSec * 0.15) * sl.r).add(missionHost.mesh.position);
+      s.position.copy(_starWorld);
+      s.rotation.y += dt * 2.5;
+      if (immersionMode === 'fighter' && shipState.pos.distanceTo(s.position) < 16) {
+        s.visible = false;
+        sparkBurst(s.position, 0xfacc15, 20);
+        playUiTick();
+        if (missionStars.every((m) => !m.visible)) { missionDone = true; award('chasseur'); }
+        syncMission();
+      }
+    });
+  }
+
+  // ---------- Joystick tactile (écrans tactiles) ----------
+  const isTouch = window.matchMedia('(pointer: coarse)').matches;
+  const joystick = createEl('div', { className: 'hud-joystick', attrs: { hidden: true, 'aria-hidden': 'true' } });
+  const knob = createEl('div', { className: 'hud-joystick__knob' });
+  joystick.append(knob);
+  let joyId = null;
+  function joyMove(e) {
+    const r = joystick.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let dx = (e.clientX - cx) / (r.width / 2);
+    let dy = (e.clientY - cy) / (r.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    knob.style.transform = `translate(${dx * 34}px, ${dy * 34}px)`;
+    touchInput.turn = Math.abs(dx) > 0.15 ? -dx : 0;
+    touchInput.forward = Math.abs(dy) > 0.15 ? -dy : 0;
+  }
+  function joyEnd() {
+    joyId = null;
+    knob.style.transform = '';
+    touchInput.turn = 0;
+    touchInput.forward = 0;
+  }
+  joystick.addEventListener('pointerdown', (e) => { e.preventDefault(); joyId = e.pointerId; joystick.setPointerCapture(e.pointerId); joyMove(e); });
+  joystick.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
+  joystick.addEventListener('pointerup', joyEnd);
+  joystick.addEventListener('pointercancel', joyEnd);
+
+  if (stageEl) stageEl.append(toolbar, timePanel, bubble, joystick);
+
+  function updateExtras(dt, timeSec) {
+    updateTour(dt);
+    updateTime(dt);
+    updateMission(dt, timeSec);
+    joystick.hidden = !(isTouch && immersionMode === 'fighter' && !landed);
+    if (reducedMotion) return;
+  }
+
   let pointerDragging = false;
   let pointerMoved = false;
   let lastPointer = { x: 0, y: 0 };
@@ -1327,6 +1747,10 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     if (Math.hypot(dx, dy) > 4) pointerMoved = true;
     lastPointer = { x: e.clientX, y: e.clientY };
 
+    if (landed) {
+      landed.surface.onDrag(dx, dy);
+      return;
+    }
     if (immersionMode === 'bridge') {
       bridgeLook.yaw = wrapAngle(bridgeLook.yaw - dx * 0.004);
       bridgeLook.pitch = Math.max(-1.1, Math.min(0.55, bridgeLook.pitch - dy * 0.004));
@@ -1340,7 +1764,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   function onPointerUp(e) {
     pointerDragging = false;
     if (e.target !== canvas) return;
-    if (!pointerMoved) {
+    if (!pointerMoved && !landed) {
       const rect = canvas.getBoundingClientRect();
       pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1373,6 +1797,10 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
     if (typing || canvas.offsetParent === null) return;
 
+    if (landed) {
+      if (e.code === 'Escape' || e.code === 'KeyE') takeOff();
+      return;
+    }
     if (e.code === 'KeyR') {
       toggleCameraLock();
       return;
@@ -1425,9 +1853,14 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
       rafId = window.requestAnimationFrame(loop);
       return;
     }
-    updateSimulation(dt, now * 0.001);
-    renderer.render(scene, camera);
-    updateLabels();
+    if (landed) {
+      landed.surface.update(dt, now * 0.001);
+      renderer.render(landed.surface.scene, landed.surface.camera);
+    } else {
+      updateSimulation(dt, now * 0.001);
+      renderer.render(scene, camera);
+      updateLabels();
+    }
     rafId = window.requestAnimationFrame(loop);
   }
   rafId = window.requestAnimationFrame(loop);
@@ -1455,6 +1888,11 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     syncProject(id, patch = {}) {
       const planet = planets.find((p) => String(p.game.id) === String(id));
       if (!planet) return false;
+      if (Array.isArray(patch.done)) {
+        planet.game.done = [...patch.done];
+        regrowPlanet(planet);
+        if (planet.pctEl) planet.pctEl.textContent = `${getProgress(planet.game)} %`;
+      }
       if (patch.status === 'Archivé') planet.game.status = 'Indisponible';
       const isPublic = isProjectPublic(planet.game);
       planet.mesh.visible = isPublic;

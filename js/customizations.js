@@ -152,12 +152,47 @@ function setupProjectDie() {
   let resizeObserver = null;
   let resizeHandler = null;
   let chosen = null;
+  let candidates = [];
+
+  // Chaque face du dé correspond à un projet de la vitrine (6 au maximum, piochés au hasard).
+  const legend = document.createElement('ol');
+  legend.className = 'dice-legend';
+  legend.setAttribute('aria-label', 'Projets associés aux faces du dé');
+  rollButton?.before(legend);
+  const PIP_CHARS = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  function pickCandidates() {
+    const cards = [...document.querySelectorAll('#vitrine-grid .game-card')].filter((card) => !card.hidden);
+    for (let i = cards.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    candidates = cards.slice(0, 6);
+    legend.textContent = '';
+    candidates.forEach((card, i) => {
+      const li = document.createElement('li');
+      li.className = 'dice-legend__item';
+      const face = document.createElement('span');
+      face.className = 'dice-legend__face';
+      face.textContent = String(i + 1);
+      face.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.className = 'dice-legend__name';
+      name.textContent = card.querySelector('.game-card__title')?.textContent?.trim() || 'Projet';
+      li.title = `${PIP_CHARS[i]} ${name.textContent}`;
+      li.append(face, name);
+      legend.append(li);
+    });
+    legend.hidden = !candidates.length;
+  }
+  pickCandidates();
+  window.addEventListener('orbital:catalog-changed', () => { if (!rolling) pickCandidates(); });
+  window.addEventListener('orbital:view', (e) => { if (e.detail?.view === 'lancer' && !rolling && !legend.querySelector('.is-winner')) pickCandidates(); });
 
   function getScene() {
     if (diceScene) return Promise.resolve(diceScene);
     if (scenePromise) return scenePromise;
     scenePromise = import('./scenes/dice-d6-3d.js').then(({ createDiceD6Scene }) => {
-      if (!canvas || !canvas.getContext('2d')) throw new Error('Canvas 2D indisponible pour le dé.');
+      if (!canvas) throw new Error('Canvas indisponible pour le dé.');
       diceScene = createDiceD6Scene(canvas, {
         onRollComplete(value) {
           if (!resolveRoll) return;
@@ -186,18 +221,20 @@ function setupProjectDie() {
     rollButton.disabled = true;
     result.hidden = true;
     if (placeholder) placeholder.hidden = true;
-    if (status) status.textContent = 'Le dé 3D prend son élan…';
+    if (status) status.textContent = 'Le dé est lancé…';
     sceneWrap?.classList.add('is-rolling');
 
     try {
       const scene = await getScene();
-      const available = [...document.querySelectorAll('#vitrine-grid .game-card')].filter((card) => !card.hidden);
-      const face = Math.floor(Math.random() * 6) + 1;
+      if (!candidates.length || legend.querySelector('.is-winner')) pickCandidates();
+      legend.querySelectorAll('.is-winner').forEach((li) => li.classList.remove('is-winner'));
+      const available = candidates;
+      const face = Math.floor(Math.random() * Math.max(1, Math.min(6, available.length))) + 1;
       const landedFace = await new Promise((resolve, reject) => {
         const timeout = window.setTimeout(() => {
           resolveRoll = null;
           reject(new Error('Le lancer 3D n’a pas terminé à temps.'));
-        }, 7000);
+        }, 10000);
         resolveRoll = (value) => {
           window.clearTimeout(timeout);
           resolve(value);
@@ -211,13 +248,14 @@ function setupProjectDie() {
         if (placeholder) placeholder.hidden = false;
         return;
       }
-      chosen = available[Math.floor(Math.random() * available.length)];
+      chosen = available[landedFace - 1] || available[0];
+      legend.children[landedFace - 1]?.classList.add('is-winner');
       const name = chosen.querySelector('.game-card__title')?.textContent?.trim() || 'Projet sans titre';
       const detail = chosen.querySelector('.game-card__summary')?.textContent?.trim() || chosen.querySelector('.game-card__genre')?.textContent?.trim() || 'Projet sélectionné dans la vitrine.';
       if (title) title.textContent = name;
       if (summary) summary.textContent = detail;
       result.hidden = false;
-      if (status) status.textContent = `Le dé s’arrête sur ${landedFace} : voici le projet tiré au sort !`;
+      if (status) status.textContent = `Le dé tombe sur ${landedFace} : ${name} !`;
     } catch (error) {
       console.error('Lancer du dé 3D impossible :', error);
       if (status) status.textContent = 'Le dé 3D n’a pas pu se charger. Vérifie que js/scenes/dice-d6-3d.js est présent et servi par le site.';
