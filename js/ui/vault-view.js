@@ -5,8 +5,8 @@ import { createEl, clearElement, safeJsonParse } from '../core/security.js';
 import { readConsentedItem, writeConsentedItem } from '../core/privacy.js';
 import { playUiTick } from '../core/audio.js';
 import { STATUSES } from './showcase-view.js';
+import { PROJECT_KINDS, KIND_BY_ID, kindOfGenre, stacksFor } from '../data/project-kinds.js';
 
-const PASSCODE = 'ORBITAL-2026';
 const STORAGE_KEY = 'orbital_user_projects';
 const STORAGE_CATEGORY = 'storage';
 const OVERRIDES_KEY = 'orbital_project_overrides';
@@ -14,43 +14,20 @@ const DRAFTS_KEY = 'orbital_project_drafts';
 const CATEGORIES = [['prototype', 'Prototype'], ['production', 'Production'], ['archive', 'Archive']];
 const ORBIT_COLORS = ['#38BDF8', '#8B5CF6', '#EC4899', '#EF4444', '#4ADE80', '#FACC15'];
 
-const GENRES = [
-  'Course antigravité', 'Plateforme à rebonds', 'Puzzle de gravité', 'Survie orbitale',
-  'Coopération chaotique', 'Aventure narrative', 'Tour de défense spatiale', 'Rogue-lite de fusée'
-];
-const STACKS = ['Three.js / WebGL', 'Godot 4 / GDScript', 'Unity / C#', 'Unreal Engine 5 / C++', 'Roblox Studio / Luau', 'Canvas 2D / JavaScript'];
-const TITLE_PATTERNS = [
-  (k) => `Opération ${k}`, (k) => `${k} Express`, (k) => `La Cavale du ${k}`, (k) => `${k} Zéro-G`,
-  (k) => `Panique sur ${k}`, (k) => `${k} Rodéo`, (k) => `Mission ${k}`, (k) => `Le Grand ${k} Fiasco`
-];
-const MECHANICS = [
-  'chaque rebond change la gravité de la zone', 'une fusée rafistolée dont les pièces se détachent en plein vol',
-  'un grappin élastique qui s’étire comme un élastique de dessin animé', 'un compte à rebours que l’on peut mettre en pause en faisant des grimaces au robot de bord',
-  'des portails à traverser dans l’ordre inverse de leur apparition', 'un chargement fragile dont le contenu réagit à chaque virage',
-  'des planètes minuscules qu’on fait rouler comme des balles', 'un rival qui pose des pièges absurdes à chaque niveau'
-];
-const GAGS = [
-  'un trou noir en forme de trou de souris', 'un panneau « Danger » qui s’excuse quand on le percute',
-  'une enclume qui tombe toujours du même côté, sauf quand on l’attend', 'un astéroïde qui joue la comédie pour éviter de payer le péage',
-  'un robot de bord qui commente tout avec un accent exagéré', 'un « BOUM ! » en lettres géantes à chaque erreur'
-];
-const TWISTS = [
-  'les niveaux se rejouent à l’envers au deuxième passage', 'le joueur partage sa cabine avec une mascotte envahissante',
-  'une seule vie, mais elle se recharge quand on fait rire l’équipage', 'les ennemis deviennent alliés si on arrive à les faire rire',
-  'chaque victoire modifie la carte de l’univers', 'le décor réagit à la musique du moment'
-];
+const GENRES = PROJECT_KINDS.flatMap((k) => k.genres);
+const ALL_KINDS = 'all';
 const D6_FACES = [
-  { face: 1, title: 'Contrainte', text: 'Tout le jeu tient sur un seul bouton.' },
+  { face: 1, title: 'Contrainte', text: 'Tout le projet tient sur un seul écran ou un seul bouton.' },
   { face: 2, title: 'Ambiance', text: 'Rétro-spatial années 50, avec fanfare de cuivres.' },
-  { face: 3, title: 'Personnage', text: 'Le héros est une petite fusée très susceptible.' },
-  { face: 4, title: 'Gag', text: 'Un objet absurde apparaît à chaque niveau et ne sert à rien.' },
-  { face: 5, title: 'Défi', text: 'Un chrono de 60 secondes par niveau, sans exception.' },
-  { face: 6, title: 'Jackpot', text: 'Mélangez deux genres que tout oppose.' }
+  { face: 3, title: 'Personnage', text: 'Le projet a une mascotte : une petite fusée très susceptible.' },
+  { face: 4, title: 'Gag', text: 'Un détail absurde caché quelque part, qui ne sert à rien.' },
+  { face: 5, title: 'Défi', text: 'Une première version utilisable en un week-end, pas plus.' },
+  { face: 6, title: 'Jackpot', text: 'Mélangez deux types de projets que tout oppose (ex. un bot + un jeu).' }
 ];
 const STOPWORDS = new Set((
   'alors aussi autre avec avoir cela cette comme dans donc elle elles encore entre être faire fait leur leurs mais même ' +
   'nous notre pour plus puis sans selon sont sous tout tous très vers vous votre avoir peut doit veux voudrais idée jeu ' +
-  'jeux projet quelque quelques chose choses des les une aux par sur qui que quoi dont où the and with for'
+  'jeux projet projets site application appli quelque quelques chose choses des les une aux par sur qui que quoi dont où the and with for'
 ).split(' '));
 
 // ---------- utilitaires ----------
@@ -98,30 +75,43 @@ function extractKeywords(notes) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).map(([w]) => w).slice(0, 8);
 }
 
-function generateIdeas(notes, round) {
+function generateIdeas(notes, round, kindId = ALL_KINDS) {
   const keywords = extractKeywords(notes);
   if (keywords.length === 0) return [];
-  const rng = mulberry32(hashString(notes) + round * 7919);
+  const rng = mulberry32(hashString(notes + kindId) + round * 7919);
   const ideas = [];
   const usedTitles = new Set();
+  const usedKinds = new Set();
   for (let i = 0; i < 3; i += 1) {
+    let kind = KIND_BY_ID.get(kindId);
+    if (!kind) {
+      // Mode « tous types » : trois types de projets différents à chaque tirage.
+      kind = pick(rng, PROJECT_KINDS);
+      let tries = 0;
+      while (usedKinds.has(kind.id) && tries < 12) { kind = pick(rng, PROJECT_KINDS); tries += 1; }
+      usedKinds.add(kind.id);
+    }
     const k1 = capitalize(pick(rng, keywords));
     const k2 = pick(rng, keywords);
-    let title = pick(rng, TITLE_PATTERNS)(k1);
+    let title = pick(rng, kind.titles)(k1);
     let guard = 0;
-    while (usedTitles.has(title) && guard < 8) { title = pick(rng, TITLE_PATTERNS)(k1); guard += 1; }
+    while (usedTitles.has(title) && guard < 8) { title = pick(rng, kind.titles)(k1); guard += 1; }
     usedTitles.add(title);
-    const genre = pick(rng, GENRES);
-    const mechanic = pick(rng, MECHANICS);
-    const gag = pick(rng, GAGS);
-    const twist = pick(rng, TWISTS);
+    const genre = pick(rng, kind.genres);
+    const feature = pick(rng, kind.features);
+    const extra = pick(rng, kind.extras);
+    const twist = pick(rng, kind.twists);
+    const pitch = `${kind.article} de type « ${genre} » avec « ${k2} » comme fil rouge : ${feature}.`;
+    const detail = `Petit plus : ${extra}. Idée originale : ${twist}.`;
     ideas.push({
       title,
+      kind: kind.id,
+      kindLabel: kind.label,
       genre,
-      stack: pick(rng, STACKS),
-      pitch: `Un jeu de type « ${genre.toLowerCase()} » avec « ${k2} » comme fil rouge : ${mechanic}.`,
-      detail: `Côté humour : ${gag}. Rebondissement : ${twist}.`,
-      idea: `Un jeu de type « ${genre.toLowerCase()} » avec « ${k2} » comme fil rouge : ${mechanic}. Côté humour : ${gag}. Rebondissement : ${twist}. (Notes de départ : ${keywords.slice(0, 5).join(', ')}.)`
+      stack: pick(rng, stacksFor(kind, genre)),
+      pitch,
+      detail,
+      idea: `${pitch} ${detail} (Notes de départ : ${keywords.slice(0, 5).join(', ')}.)`
     });
   }
   return ideas;
@@ -133,9 +123,10 @@ function buildConcept(values, existingCount) {
   const sentences = idea.split(/(?<=[.!?])\s+/).filter(Boolean);
   const tagline = (sentences[0] || idea).slice(0, 140);
   const keywords = extractKeywords(`${title} ${idea}`).slice(0, 3);
+  const kind = KIND_BY_ID.get(values.kind) || kindOfGenre(values.genre);
   const rng = mulberry32(hashString(title + idea));
-  const mechanic = pick(rng, MECHANICS);
-  const gag = pick(rng, GAGS);
+  const mechanic = pick(rng, kind.features);
+  const gag = pick(rng, kind.extras);
   const code = `PRJ-${String(existingCount + 1).padStart(2, '0')}`;
   return {
     id: `${slugify(title)}-${Date.now().toString(36)}`,
@@ -145,6 +136,7 @@ function buildConcept(values, existingCount) {
     filterKey: values.filterKey,
     stack: values.stack.trim().slice(0, 60) || 'À définir',
     genre: values.genre,
+    kind: kind.id,
     orbitColor: ORBIT_COLORS[existingCount % ORBIT_COLORS.length],
     orbitRadius: 150 + existingCount * 66,
     orbitSpeed: 0.2,
@@ -157,6 +149,7 @@ function buildConcept(values, existingCount) {
         heading: 'Acte I : Genèse de l’idée',
         copy: idea,
         metrics: [
+          { label: 'Type', value: kind.label },
           { label: 'Genre', value: values.genre },
           { label: 'Mots-clés', value: keywords.join(', ') || 'à définir' },
           { label: 'Code', value: code }
@@ -164,18 +157,18 @@ function buildConcept(values, existingCount) {
         wipCode: null
       },
       {
-        heading: 'Acte II : Systèmes de jeu',
-        copy: `Piste de mécanique à tester en premier : ${mechanic}.`,
+        heading: `Acte II : ${kind.build.systems}`,
+        copy: `Piste à tester en premier : ${mechanic}.`,
         metrics: [
           { label: 'Technologie', value: values.stack.trim() || 'À définir' },
-          { label: 'Prototype', value: 'Boucle de 60 secondes' },
-          { label: 'Premier test', value: 'Contrôles à un doigt' }
+          { label: 'Prototype', value: kind.build.prototype },
+          { label: 'Premier test', value: kind.build.firstTest }
         ],
         wipCode: null
       },
       {
         heading: 'Acte III : Esthétique',
-        copy: `Ambiance dessin animé rétro-spatial : contours épais, couleurs franches, mouvements élastiques. Gag signature : ${gag}.`,
+        copy: `Ambiance dessin animé rétro-spatial : contours épais, couleurs franches, mouvements élastiques. Touche signature : ${gag}.`,
         metrics: [
           { label: 'Palette', value: 'Bleu, violet, corail' },
           { label: 'Contours', value: 'Encre noire épaisse' },
@@ -185,10 +178,10 @@ function buildConcept(values, existingCount) {
       },
       {
         heading: 'Acte IV : Télémétrie & Feuille de route',
-        copy: 'Projet en préparation. Étapes : prototype jouable, test avec 5 joueurs, polish des effets, publication.',
+        copy: `Projet en préparation. Étapes : ${kind.build.roadmap}.`,
         metrics: [
           { label: 'Statut', value: 'En préparation' },
-          { label: 'Prochaine étape', value: 'Prototype jouable' },
+          { label: 'Prochaine étape', value: kind.build.next },
           { label: 'Catégorie', value: values.filterKey }
         ],
         wipCode: null
@@ -239,7 +232,11 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
   const badge = document.getElementById('vault-status-badge');
   if (!lockScreen || !unlockedScreen || !form || !input) return { lock() {} };
   if (emailField) emailField.hidden = !usesRemoteAuth;
-  if (usesRemoteAuth) {
+  if (!usesRemoteAuth) {
+    // Sans Supabase, pas de connexion possible : aucun mot de passe n'est stocké dans le code du site.
+    if (authDescription) authDescription.textContent = 'Le Coffre est indisponible : la base de données Supabase n’est pas configurée.';
+    [input, emailInput, submitBtn].forEach((el) => { if (el) el.disabled = true; });
+  } else {
     if (credentialLabel) credentialLabel.textContent = 'Mot de passe du compte administrateur';
     if (authDescription) authDescription.textContent = 'Connectez-vous avec le compte administrateur Supabase pour gérer et synchroniser les projets.';
     if (submitBtn) submitBtn.textContent = 'Se connecter';
@@ -364,17 +361,34 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     // --- 1. Générateur d'idées à partir de notes ---
     const notesInput = createEl('textarea', {
       className: 'form-input vault-textarea',
-      attrs: { id: 'vault-notes', rows: 4, maxlength: 800, placeholder: 'Ex. : chat astronaute, fromage, gravité, course contre la montre…' }
+      attrs: { id: 'vault-notes', rows: 4, maxlength: 800, placeholder: 'Ex. : chat astronaute, recettes, musique, entraide, course contre la montre…' }
     });
+    const kindOptions = () => PROJECT_KINDS.map((k) => createEl('option', { text: k.label, attrs: { value: k.id } }));
+    const ideaKindSelect = createEl('select', { className: 'form-input', attrs: { id: 'vault-idea-kind' }, children: [
+      createEl('option', { text: 'Surprise : tous types de projets', attrs: { value: ALL_KINDS } }),
+      ...kindOptions()
+    ] });
     const ideasOut = createEl('div', { className: 'vault-ideas', attrs: { 'aria-live': 'polite' } });
     const ideasBtn = createEl('button', { className: 'btn btn--primary', text: 'Générer des idées', attrs: { type: 'button' } });
 
     // --- 2. Création de projet ---
     const titleInput = createEl('input', { className: 'form-input', attrs: { id: 'vault-title', type: 'text', maxlength: 60, placeholder: 'Nom du projet', autocomplete: 'off' } });
-    const ideaInput = createEl('textarea', { className: 'form-input vault-textarea', attrs: { id: 'vault-idea', rows: 4, maxlength: 600, placeholder: 'Décrivez votre idée avec vos mots : le héros, ce qu’on fait, ce qui est drôle…' } });
-    const genreSelect = createEl('select', { className: 'form-input', attrs: { id: 'vault-genre' }, children: GENRES.map((g) => createEl('option', { text: g, attrs: { value: g } })) });
+    const ideaInput = createEl('textarea', { className: 'form-input vault-textarea', attrs: { id: 'vault-idea', rows: 4, maxlength: 600, placeholder: 'Décrivez votre idée avec vos mots : à quoi ça sert, pour qui, ce qui la rend unique…' } });
+    const kindSelect = createEl('select', { className: 'form-input', attrs: { id: 'vault-kind' }, children: kindOptions() });
+    const genreSelect = createEl('select', { className: 'form-input', attrs: { id: 'vault-genre' } });
     const stackInput = createEl('input', { className: 'form-input', attrs: { id: 'vault-stack', type: 'text', maxlength: 60, list: 'vault-stack-list', placeholder: 'Technologie' } });
-    const stackList = createEl('datalist', { attrs: { id: 'vault-stack-list' }, children: STACKS.map((s) => createEl('option', { attrs: { value: s } })) });
+    const stackList = createEl('datalist', { attrs: { id: 'vault-stack-list' } });
+    // Les genres et technologies proposés suivent le type de projet choisi.
+    function syncKindOptions() {
+      const kind = KIND_BY_ID.get(kindSelect.value) || PROJECT_KINDS[0];
+      clearElement(genreSelect);
+      kind.genres.forEach((g) => genreSelect.appendChild(createEl('option', { text: g, attrs: { value: g } })));
+      clearElement(stackList);
+      kind.stacks.forEach((st) => stackList.appendChild(createEl('option', { attrs: { value: st } })));
+      stackInput.placeholder = `Ex. : ${kind.stacks[0]}`;
+    }
+    kindSelect.addEventListener('change', syncKindOptions);
+    syncKindOptions();
     const catSelect = createEl('select', { className: 'form-input', attrs: { id: 'vault-category' }, children: [
       createEl('option', { text: 'Prototype', attrs: { value: 'prototype' } }),
       createEl('option', { text: 'Production', attrs: { value: 'production' } }),
@@ -385,7 +399,8 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     const createForm = createEl('form', { className: 'vault-form', attrs: { novalidate: true }, children: [
       field('Nom du projet', titleInput, 'vault-title'),
       field('Votre idée', ideaInput, 'vault-idea'),
-      createEl('div', { className: 'vault-field-row', children: [field('Genre', genreSelect, 'vault-genre'), field('Technologie', stackInput, 'vault-stack'), field('Type de projet', catSelect, 'vault-category')] }),
+      createEl('div', { className: 'vault-field-row', children: [field('Type de projet', kindSelect, 'vault-kind'), field('Genre', genreSelect, 'vault-genre')] }),
+      createEl('div', { className: 'vault-field-row', children: [field('Technologie / langage', stackInput, 'vault-stack'), field('Étape', catSelect, 'vault-category')] }),
       stackList,
       createEl('div', { className: 'action-row', children: [createBtn] }),
       createFeedback
@@ -394,6 +409,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     function useIdea(idea) {
       titleInput.value = idea.title;
       ideaInput.value = idea.idea;
+      if (KIND_BY_ID.has(idea.kind)) { kindSelect.value = idea.kind; syncKindOptions(); }
       if (GENRES.includes(idea.genre)) genreSelect.value = idea.genre;
       stackInput.value = idea.stack;
       createFeedback.textContent = 'Idée reprise dans le formulaire : modifiez-la puis créez le projet.';
@@ -405,7 +421,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     function renderIdeas() {
       clearElement(ideasOut);
       const notes = notesInput.value.trim();
-      const ideas = generateIdeas(notes, ideaRound);
+      const ideas = generateIdeas(notes, ideaRound, ideaKindSelect.value);
       if (ideas.length === 0) {
         ideasOut.appendChild(createEl('p', { className: 'form-feedback is-error', text: 'Écrivez quelques notes (au moins un ou deux mots-clés de 4 lettres ou plus) pour lancer le générateur.' }));
         return;
@@ -414,7 +430,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
         const use = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Utiliser cette idée', attrs: { type: 'button' } });
         use.addEventListener('click', () => { playUiTick(); useIdea(idea); });
         ideasOut.appendChild(createEl('article', { className: 'idea-card', children: [
-          createEl('span', { className: 'badge badge--violet', text: idea.genre }),
+          createEl('span', { className: 'badge badge--violet', text: `${idea.kindLabel} · ${idea.genre}` }),
           createEl('h4', { className: 'idea-card__title', text: idea.title }),
           createEl('p', { text: idea.pitch }),
           createEl('p', { className: 'idea-card__detail', text: idea.detail }),
@@ -437,7 +453,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       if (ideaInput.value.trim().length < 15) { createFeedback.textContent = 'Décrivez votre idée en une ou deux phrases (15 caractères minimum).'; ideaInput.focus(); return; }
       playUiTick();
       const concept = buildConcept({
-        title: titleInput.value, idea: ideaInput.value, genre: genreSelect.value,
+        title: titleInput.value, idea: ideaInput.value, genre: genreSelect.value, kind: kindSelect.value,
         stack: stackInput.value, filterKey: catSelect.value
       }, projects.length + 5);
       const privateDraft = { ...concept, status: 'Indisponible' };
@@ -812,7 +828,8 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     ] });
 
     const vaultGrid = createEl('div', { className: 'vault-grid', children: [
-      panel('Générateur d’idées', 'Tapez quelques notes en vrac : mots-clés, envies, personnages. Le générateur en tire trois concepts de jeu avec titre, mécanique et gag.', [
+      panel('Générateur d’idées', 'Tapez quelques notes en vrac : mots-clés, envies, personnages. Choisissez un type (site, appli, jeu Roblox, bot, outil…) ou laissez « Surprise » : le générateur en tire trois concepts avec titre, technologie et idée originale.', [
+        field('Type de projet à générer', ideaKindSelect, 'vault-idea-kind'),
         field('Vos notes', notesInput, 'vault-notes'), createEl('div', { className: 'action-row', children: [ideasBtn] }), ideasOut
       ]),
       panel('Créer un projet', 'Écrivez votre idée avec vos mots : elle est enregistrée comme brouillon privé. Prévisualisez la fiche dans « Gérer la Vitrine », puis publiez-la quand elle est prête.', [createForm]),
@@ -887,14 +904,9 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       return;
     }
 
-    if (input.value.trim() === PASSCODE) {
-      if (feedback) { feedback.classList.remove('is-error'); feedback.textContent = 'Accès accordé.'; }
-      playUiTick();
-      unlock();
-    } else if (feedback) {
+    if (feedback) {
       feedback.classList.add('is-error');
-      feedback.textContent = 'Clé incorrecte. Indice : ORBITAL suivi de l’année.';
-      input.select();
+      feedback.textContent = 'Connexion impossible : la base de données Supabase n’est pas configurée.';
     }
   });
 

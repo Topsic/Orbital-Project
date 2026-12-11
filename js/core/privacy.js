@@ -71,11 +71,11 @@ export function saveConsent({ storage = false, audio = false }) {
   memoryConsent = next;
 
   try {
-    if (next.storage || next.audio) {
-      window.localStorage.setItem(CONSENT_KEY, JSON.stringify(next));
-    } else {
-      purgeAllLocalData(false);
-    }
+    // Le choix lui-même est toujours mémorisé (traceur strictement nécessaire, exempté de consentement) :
+    // sinon un refus ferait réapparaître le bandeau à chaque visite.
+    if (!next.storage) purgeAllLocalData(false, ['audio']);
+    if (!next.audio) window.localStorage.removeItem(`${MANAGED_PREFIX}audio_enabled`);
+    window.localStorage.setItem(CONSENT_KEY, JSON.stringify(next));
   } catch {
     // Stockage indisponible
   }
@@ -124,7 +124,8 @@ export function exportPersonalDataArt20() {
 
   const payload = {
     article: 'RGPD Article 20 - Droit à la portabilité des données',
-    controller: 'Orbital Project Studio',
+    controller: 'Orbital Project (site personnel)',
+    note: 'Ce fichier contient les données mémorisées par ce navigateur. Les projets publiés sont stockés dans la base Supabase du site.',
     exportedAt: new Date().toISOString(),
     consentState: getConsent(),
     localStorageEntries: exportedEntries
@@ -139,12 +140,16 @@ export function erasePersonalDataArt17() {
   return getConsent();
 }
 
-function purgeAllLocalData(resetMemory) {
+// Clés conservées tant que l'utilisateur ne demande pas l'effacement complet.
+const KEEP_KEYS = { consent: CONSENT_KEY, theme: 'orbital_theme_v3', audio: 'orbital_audio_enabled' };
+
+function purgeAllLocalData(resetMemory, alsoKeep = []) {
   try {
+    const keep = resetMemory ? new Set() : new Set([KEEP_KEYS.consent, KEEP_KEYS.theme, ...alsoKeep.map((c) => KEEP_KEYS[c])]);
     const keysToRemove = [];
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const k = window.localStorage.key(i);
-      if (k && k.startsWith(MANAGED_PREFIX)) {
+      if (k && k.startsWith(MANAGED_PREFIX) && !keep.has(k)) {
         keysToRemove.push(k);
       }
     }

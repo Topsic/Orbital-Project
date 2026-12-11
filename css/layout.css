@@ -244,3 +244,20 @@ code { font-family: var(--font-mono); background: var(--ink); padding: 2px 6px; 
 .btn, .nav-tab, .filter-chip, .act-tab { min-height: 44px; }
 .btn--sm { min-height: 40px; }
 .hud-label { color: var(--ink); }
+
+/* ---- Pied de page légal + sections confidentialité ---- */
+.site-footer { border-top: 4px solid var(--ink); background: rgba(7, 9, 26, .85); padding: 1.2rem 0 1.6rem; margin-top: 2rem; }
+.site-footer__inner { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; align-items: center; justify-content: space-between; font-size: .9rem; opacity: .9; }
+.site-footer__links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.site-footer__link, .rgpd-banner__link {
+  background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.rgpd-banner__link { color: #4b2fb0; font-weight: 600; }
+.site-footer__link:hover, .site-footer__link:focus-visible, .rgpd-banner__link:hover, .rgpd-banner__link:focus-visible { text-decoration-thickness: 2px; }
+.privacy-section { display: grid; gap: .6rem; scroll-margin-top: 1rem; }
+.privacy-section + .privacy-section { border-top: 3px dashed var(--ink); padding-top: 1rem; }
+.modal-acts__body h3.privacy-section__title { font-size: 1.35rem; }
+.modal-acts__body ul.privacy-list { display: block; padding-left: 1.2rem; list-style: disc; color: #1b1f45; }
+.modal-acts__body ul.privacy-list li { display: list-item; background: none; border: 0; box-shadow: none; padding: .15rem 0; }
+.modal-acts__body a { color: #4b2fb0; font-weight: 600; }
