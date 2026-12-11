@@ -1,0 +1,165 @@
+/* css/features.css : types de projets, stades de planète, Parcours, journal, succès, mobile */
+
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Cartes : type et stade ---------- */
+.kind-badge {
+  font-family: var(--font-mono); font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+  background: var(--paper-dim); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: .15rem .55rem;
+  margin-right: auto; white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis;
+}
+.game-card__top { flex-wrap: wrap; }
+.game-card__stage { font-size: .82rem; color: #3b3f6b; margin-top: .15rem; }
+.game-card__actions { flex-wrap: wrap; }
+
+/* Mini-planète des cartes : elle grandit avec l'avancement, aux couleurs du type */
+.game-card__planet, .journey-item__planet { background: var(--kind-color, var(--accent)); }
+.game-card__planet--poussiere { width: 26px; height: 26px; background: #94a3b8; border-style: dashed; }
+.game-card__planet--poussiere::after { display: none; }
+.game-card__planet--asteroide { width: 34px; height: 30px; border-radius: 45% 55% 50% 40%; background: #8b7d6b; }
+.game-card__planet--asteroide::after { display: none; }
+.game-card__planet--jeune { width: 42px; height: 42px; }
+.game-card__planet--jeune::after { display: none; }
+.game-card__planet--atmosphere { width: 48px; height: 48px; outline: 5px solid color-mix(in srgb, var(--kind-color, var(--sky)) 35%, transparent); outline-offset: 2px; }
+.game-card__planet--atmosphere::after { display: none; }
+.game-card__planet--anneaux { width: 52px; height: 52px; }
+.game-card__planet--monde { width: 58px; height: 58px; background-image: radial-gradient(circle at 30% 35%, #fde68a 0 2px, transparent 3px), radial-gradient(circle at 62% 58%, #fde68a 0 2px, transparent 3px), radial-gradient(circle at 45% 72%, #fde68a 0 2px, transparent 3px); }
+
+.showcase-kind-chips { margin-top: .5rem; }
+.filter-chip--kind { font-size: .95rem; }
+
+/* ---------- Fiche : dates, GitHub, journal ---------- */
+.fiche__dates { font-size: .9rem; color: #3b3f6b; margin-top: .6rem; }
+.github-info {
+  display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem;
+  background: #0b1020; color: #e0f2fe; border: 3px solid var(--ink); border-radius: var(--radius-m); padding: .45rem .8rem; font-size: .88rem;
+}
+.github-info__label { font-family: var(--font-mono); font-weight: 700; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 0 .4rem; }
+.journal { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; border-left: 4px solid var(--ink); padding-left: 1rem; }
+.modal-acts__body .journal { display: grid; }
+.journal__item { position: relative; display: grid; gap: .15rem; }
+.journal__item::before { content: ""; position: absolute; left: calc(-1rem - 10px); top: .35rem; width: 14px; height: 14px; border-radius: 50%; background: var(--kind-color, var(--sky)); border: 3px solid var(--ink); }
+.journal__date { font-family: var(--font-mono); font-size: .78rem; font-weight: 700; color: #4b2fb0; }
+
+/* ---------- Parcours : frise ---------- */
+.journey { display: grid; gap: 2rem; }
+.journey-timeline { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.journey-timeline::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 2.1rem; height: 6px; border-radius: 6px;
+  background: linear-gradient(90deg, #64748b, var(--sky) 50%, var(--violet)); border: 2px solid var(--ink); z-index: 0;
+}
+.journey-col { position: relative; z-index: 1; display: grid; gap: .8rem; }
+.journey-col__head {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .6rem;
+  background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .5rem .9rem;
+}
+.journey-col__title { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; letter-spacing: .04em; }
+.journey-col__count { font-family: var(--font-mono); font-weight: 700; background: var(--ink); color: var(--paper); border-radius: 999px; padding: .1rem .6rem; }
+.journey-col__hint { grid-column: 1 / -1; font-size: .85rem; color: #3b3f6b; }
+.journey-col--passe .journey-col__head { background: #e2e8f0; }
+.journey-col--present .journey-col__head { background: #e0f2fe; }
+.journey-col--futur .journey-col__head { background: #ede9fe; }
+.journey-now { justify-self: center; font-family: var(--font-mono); font-size: .75rem; font-weight: 700; background: var(--red); color: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: .1rem .7rem; }
+.journey-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.journey-item {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; text-align: left; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .6rem .75rem;
+  font: inherit; transition: transform .18s var(--pop-ease), box-shadow .18s;
+}
+.journey-item:hover, .journey-item:focus-visible { transform: translate(-2px, -3px); box-shadow: var(--shadow-m); }
+.journey-item__planet { position: relative; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink); flex: none; }
+.journey-item__planet.game-card__planet--poussiere { width: 20px; height: 20px; }
+.journey-item__planet.game-card__planet--asteroide { width: 26px; height: 24px; }
+.journey-item__planet.game-card__planet--monde, .journey-item__planet.game-card__planet--anneaux { width: 40px; height: 40px; }
+.journey-item__body { display: grid; gap: .15rem; min-width: 0; }
+.journey-item__title { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; letter-spacing: .03em; line-height: 1.05; }
+.journey-item__meta, .journey-item__dates { font-size: .8rem; color: #3b3f6b; }
+.journey-item__bar { height: 8px; background: var(--paper-dim); border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin-top: .2rem; }
+.journey-item__fill { display: block; height: 100%; background: var(--violet); }
+.journey-item__pct { font-family: var(--font-mono); font-weight: 700; font-size: .85rem; }
+.journey-empty { color: var(--paper); opacity: .85; font-size: .95rem; padding: .4rem .2rem; }
+
+/* ---------- Parcours : statistiques ---------- */
+.journey-stats { display: grid; gap: 1rem; }
+.journey-stats__title { font-family: var(--font-display); font-weight: 400; font-size: 2rem; letter-spacing: .04em; color: var(--paper); }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; }
+.stat-tile {
+  display: grid; gap: .1rem; background: var(--paper); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .7rem .9rem;
+}
+.stat-tile__value { font-family: var(--font-display); font-size: 2.3rem; letter-spacing: .03em; line-height: 1; }
+.stat-tile__label { font-size: .9rem; color: #1b1f45; }
+.stat-tile__hint { font-size: .78rem; color: #3b3f6b; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: .8rem; }
+.bar-chart { margin: 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-s); padding: .8rem 1rem; }
+.bar-chart__title { font-weight: 700; margin-bottom: .6rem; }
+.bar-chart__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.bar-chart__row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: .6rem; font-size: .88rem; }
+.bar-chart__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-chart__track { height: 14px; background: #f1f2fb; border-radius: 4px; }
+.bar-chart__fill { display: block; height: 100%; background: var(--violet); border-radius: 0 4px 4px 0; }
+.bar-chart__row:hover .bar-chart__fill { background: #6d28d9; }
+.bar-chart__value { font-family: var(--font-mono); font-weight: 700; min-width: 1.5ch; text-align: right; }
+.bar-chart__empty { font-size: .9rem; color: #3b3f6b; }
+
+/* ---------- Coffre : journal, favoris, idée du jour ---------- */
+.vault-journal { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.vault-journal__item { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: center; background: var(--paper-dim); border: 2px solid var(--ink); border-radius: var(--radius-s); padding: .35rem .6rem; font-size: .9rem; }
+.vault-favorites { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.idea-card--daily { background: #fef9c3; }
+
+/* ---------- Succès, toasts, secret ---------- */
+.toast-host { position: fixed; right: 1rem; bottom: 1rem; z-index: 120; display: grid; gap: .5rem; pointer-events: none; }
+.toast {
+  display: flex; gap: .7rem; align-items: center; max-width: 340px; pointer-events: auto;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--radius-m); box-shadow: var(--shadow-m); padding: .6rem .9rem;
+  animation: view-pop .4s var(--pop-ease);
+}
+.toast > div { display: grid; font-size: .88rem; }
+.toast__icon { font-size: 1.8rem; }
+.toast.is-leaving { opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+.achievement-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.modal-acts__body .achievement-list { display: grid; grid-template-columns: 1fr; }
+.modal-acts__body .achievement { display: flex; gap: .7rem; align-items: center; opacity: .6; }
+.modal-acts__body .achievement.is-unlocked { opacity: 1; background: #fef9c3; }
+.achievement > div { display: grid; }
+.achievement__icon { font-size: 1.6rem; }
+.party-layer { position: fixed; inset: 0; pointer-events: none; z-index: 130; overflow: hidden; }
+.party-star { position: absolute; top: -2rem; font-size: 1.6rem; -webkit-text-stroke: 1px var(--ink); animation: party-fall 2.6s ease-in forwards; }
+.party-ufo { position: absolute; top: 30%; left: -10%; font-size: 4rem; animation: party-fly 3.2s ease-in-out forwards; }
+@keyframes party-fall { to { transform: translateY(110vh) rotate(540deg); } }
+@keyframes party-fly { 0% { left: -10%; transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-60px) rotate(8deg); } 100% { left: 110%; transform: translateY(0) rotate(-8deg); } }
+
+/* ---------- Mobile : barre d'onglets en bas de l'écran ---------- */
+@media (max-width: 640px) {
+  :root { --nav-h: 68px; }
+  .site-nav__tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; width: auto; order: 0;
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+    background: var(--bg-panel); border-top: 3px solid var(--ink); overflow: visible;
+  }
+  .site-nav__tabs .nav-tab {
+    flex-direction: column; gap: .1rem; justify-content: center; min-width: 0; padding: .3rem .1rem;
+    border: 0; border-radius: var(--radius-s); box-shadow: none; background: transparent; font-size: .72rem; letter-spacing: .02em; transform: none;
+  }
+  .site-nav__tabs .nav-tab:hover { transform: none; box-shadow: none; }
+  .site-nav__tabs .nav-tab.is-active { background: var(--sky); transform: none; box-shadow: none; }
+  .site-nav__tabs .nav-tab__index { min-width: 26px; height: 26px; font-size: .7rem; }
+  .site-nav__tabs .nav-tab__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  body { padding-bottom: 76px; }
+  .rgpd-banner { bottom: 84px; }
+  .toast-host { bottom: 84px; }
+  .journey-timeline { grid-template-columns: 1fr; }
+  .journey-timeline::before { left: 1rem; right: auto; top: 0; bottom: 0; width: 6px; height: auto; background: linear-gradient(180deg, #64748b, var(--sky) 50%, var(--violet)); }
+  .journey-col { padding-left: 1.6rem; }
+  .bar-chart__row { grid-template-columns: minmax(80px, 40%) 1fr auto; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .journey-timeline { grid-template-columns: 1fr; }
+  .journey-timeline::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-item:hover, .journey-item:focus-visible { transform: none; }
+  .party-layer { display: none; }
+}

@@ -20,8 +20,8 @@ export const SITE_INFO = {
     url: 'https://supabase.com'
   },
   thirdParties: [
-    { name: 'Google Fonts (Google LLC)', purpose: 'polices d’écriture du site', data: 'adresse IP et navigateur, transmis à Google au chargement' },
-    { name: 'unpkg.com et esm.sh', purpose: 'bibliothèques 3D (Three.js) et client Supabase', data: 'adresse IP et navigateur, transmis au chargement' },
+    { name: 'esm.sh', purpose: 'client Supabase (bibliothèque de connexion à la base)', data: 'adresse IP et navigateur, transmis au chargement' },
+    { name: 'GitHub (api.github.com)', purpose: 'afficher la dernière activité des dépôts dans les fiches', data: 'adresse IP et navigateur, transmis à l’ouverture d’une fiche liée à GitHub' },
     { name: 'Supabase', purpose: 'base de données des projets, images et connexion administrateur', data: 'adresse IP ; pour l’administrateur seulement : e-mail et session de connexion' }
   ],
   updatedAt: '11 décembre 2026'

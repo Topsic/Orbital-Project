@@ -4,6 +4,18 @@ import { toggleAudio, setAudioEnabled, playUiTick } from './core/audio.js';
 import { initShowcaseView } from './ui/showcase-view.js';
 import { initProjectStore } from './data/project-store.js';
 
+// Adresses partageables : #/vitrine, #/parcours, #/projet/<id>…
+const VIEW_KEYS = ['manifeste', 'vitrine', 'parcours', 'univers', 'lancer', 'coffre'];
+function parseRoute(hash = window.location.hash) {
+  const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  if (parts[0] === 'projet' && parts[1]) return { view: 'vitrine', projectId: parts[1] };
+  return { view: VIEW_KEYS.includes(parts[0]) ? parts[0] : 'manifeste', projectId: null };
+}
+export function projectLink(id) {
+  return `${window.location.origin}${window.location.pathname}#/projet/${encodeURIComponent(String(id))}`;
+}
+window.orbitalProjectLink = projectLink;
+
 const AUDIO_PREF_KEY = 'orbital_audio_enabled';
 
 function handleProtocolBanner() {
@@ -122,9 +134,12 @@ async function bootstrap() {
   const tabButtons = Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
   const viewPanels = Array.from(document.querySelectorAll('.view-panel[data-view]'));
 
-  function switchView(targetView) {
-    if (!targetView) return;
+  function switchView(targetView, { updateHash = true } = {}) {
+    if (!targetView || !VIEW_KEYS.includes(targetView)) return;
     activeView = targetView;
+    if (updateHash && parseRoute().view !== targetView) history.pushState(null, '', `#/${targetView}`);
+    document.title = `${{ manifeste: 'Accueil', vitrine: 'Vitrine', parcours: 'Parcours', univers: 'Univers 3D', lancer: 'Lancer le dé', coffre: 'Coffre' }[targetView]} · Orbital Project`;
+    window.dispatchEvent(new CustomEvent('orbital:view', { detail: { view: targetView } }));
 
     tabButtons.forEach((btn) => {
       const active = btn.dataset.tab === targetView;
@@ -155,8 +170,7 @@ async function bootstrap() {
           spaceScene = initSpaceUniverse({
             onInspectGame(game) {
               // Plus de pop-up : la fiche s'ouvre dans la Vitrine.
-              switchView('vitrine');
-              if (showcaseController) showcaseController.openGame(game);
+              openProject(game.id);
             }
           });
           window.orbitalSpaceScene = spaceScene;
@@ -181,7 +195,16 @@ async function bootstrap() {
   const projectStore = await initProjectStore();
 
   let vaultController = null;
+  function openProject(id, { updateHash = true } = {}) {
+    switchView('vitrine', { updateHash: false });
+    const game = showcaseController && showcaseController.getGames().find((g) => String(g.id) === String(id));
+    if (updateHash) history.pushState(null, '', `#/projet/${encodeURIComponent(String(id))}`);
+    if (game) showcaseController.openGame(game);
+  }
+  window.orbitalOpenProject = (id) => openProject(id);
+
   showcaseController = initShowcaseView({
+    onOpenProject(id) { if (parseRoute().projectId !== String(id)) history.replaceState(null, '', `#/projet/${encodeURIComponent(String(id))}`); },
     onFocusPlanet3D() {
       switchView('univers');
     },
@@ -288,7 +311,22 @@ async function bootstrap() {
     });
   }
 
-  switchView(activeView);
+  // Parcours : frise passé / présent / futur et statistiques (module facultatif).
+  const initJourneyView = await loadOptional('./ui/journey-view.js', 'initJourneyView');
+  if (initJourneyView) {
+    const journey = initJourneyView({ getGames: () => showcaseController.getGames(), onOpenProject: (id) => openProject(id) });
+    window.addEventListener('orbital:catalog-changed', () => journey.render());
+  }
+  const initAchievements = await loadOptional('./ui/achievements.js', 'initAchievements');
+  if (initAchievements) initAchievements();
+
+  function applyRoute({ updateHash = false } = {}) {
+    const route = parseRoute();
+    if (route.projectId) openProject(route.projectId, { updateHash });
+    else switchView(route.view, { updateHash });
+  }
+  window.addEventListener('popstate', () => applyRoute());
+  applyRoute();
 }
 
 if (document.readyState === 'loading') {

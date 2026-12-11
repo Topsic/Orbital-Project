@@ -1,9 +1,10 @@
 // js/scenes/space-universe.js
-import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { createEl } from '../core/security.js';
 import { playThrusterPulse, playUiTick } from '../core/audio.js';
 import { GAMES_CATALOG } from '../data/games.js';
 import { getProgress, getDoneList, ROADMAP_PHASES } from '../data/roadmap.js';
+import { getKind, getStage } from '../data/project-meta.js';
 
 const isProjectPublic = (game) => game?.status !== 'Indisponible' && game?.status !== 'Archivé';
 
@@ -162,56 +163,104 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
   stationRing3.rotation.y = 0.1;
   stationGroup.add(stationRing3);
 
-  // Planètes cartoon détaillées (avec anneau, lune et cratères)
-  const planetColors = [0x8b5cf6, 0x38bdf8, 0xec4899, 0x6366f1, 0x10b981];
+  // Planètes cartoon : chaque projet est une planète qui GRANDIT avec son avancement
+  // (nuage de poussière → astéroïde → jeune planète → atmosphère → anneaux → monde habité).
+  // Sa couleur suit le type de projet ; la couleur choisie dans le Coffre teinte l'atmosphère et les anneaux.
+  const STAGE_SIZE = { poussiere: 7, asteroide: 9, jeune: 12, atmosphere: 15, anneaux: 17, monde: 19 };
+  const toHex = (css, fallback) => (/^#[0-9a-f]{6}$/i.test(css || '') ? parseInt(css.slice(1), 16) : fallback);
   const clickablePlanets = [];
   const planets = GAMES_CATALOG.map((game, idx) => {
     const isPublic = isProjectPublic(game);
     const orbitRadius = 150 + idx * 66;
-    const bodyRadius = 15 + (idx % 3) * 3;
+    const stage = getStage(game);
+    const bodyRadius = STAGE_SIZE[stage.key] + (idx % 2);
+    const kindColor = toHex(getKind(game).color, 0x8b5cf6);
+    const accent = toHex(game.orbitColor, 0xfacc15);
 
     const orbitGeo = new THREE.RingGeometry(orbitRadius - 0.8, orbitRadius + 0.8, 72);
     orbitGeo.rotateX(-Math.PI * 0.5);
     const orbitMesh = new THREE.Mesh(
       orbitGeo,
-      new THREE.MeshBasicMaterial({ color: 0x6366f1, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+      new THREE.MeshBasicMaterial({ color: kindColor, side: THREE.DoubleSide, transparent: true, opacity: 0.3 })
     );
     scene.add(orbitMesh);
     orbitMesh.visible = isPublic;
 
-    const mesh = addToonMesh(scene, new THREE.SphereGeometry(bodyRadius, 24, 20), planetColors[idx % planetColors.length], 1.08);
+    let mesh;
+    const rockMat = new THREE.MeshToonMaterial({ color: 0x64748b, gradientMap });
+    if (stage.key === 'poussiere') {
+      // Un petit noyau cliquable entouré de cailloux qui commencent à se rassembler.
+      mesh = addToonMesh(scene, new THREE.IcosahedronGeometry(bodyRadius * 0.55, 0), 0x94a3b8, 1.12);
+      for (let i = 0; i < 7; i += 1) {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2 + (i % 3) * 0.6, 0), rockMat);
+        const a2 = (i / 7) * Math.PI * 2;
+        rock.position.set(Math.cos(a2) * bodyRadius * 1.3, ((i % 3) - 1) * 2.5, Math.sin(a2) * bodyRadius * 1.3);
+        mesh.add(rock);
+      }
+    } else if (stage.key === 'asteroide') {
+      mesh = addToonMesh(scene, new THREE.DodecahedronGeometry(bodyRadius, 1), 0x8b7d6b, 1.08);
+      mesh.scale.set(1.15, 0.85, 1);
+    } else {
+      mesh = addToonMesh(scene, new THREE.SphereGeometry(bodyRadius, 24, 20), kindColor, 1.08);
+    }
     mesh.visible = isPublic;
     mesh.userData.game = game;
+    mesh.userData.stage = stage.key;
     clickablePlanets.push(mesh);
 
-    // Cratères cartoon sur la planète
-    const craterMat = new THREE.MeshToonMaterial({ color: 0x0f172a, gradientMap });
-    const c1 = new THREE.Mesh(new THREE.SphereGeometry(bodyRadius * 0.24, 12, 10), craterMat);
-    c1.scale.set(1, 0.25, 1);
-    c1.position.set(bodyRadius * 0.45, bodyRadius * 0.72, bodyRadius * 0.35);
-    mesh.add(c1);
+    // Cratères (à partir du stade astéroïde)
+    if (stage.index >= 1) {
+      const craterMat = new THREE.MeshToonMaterial({ color: 0x0f172a, gradientMap });
+      const c1 = new THREE.Mesh(new THREE.SphereGeometry(bodyRadius * 0.24, 12, 10), craterMat);
+      c1.scale.set(1, 0.25, 1);
+      c1.position.set(bodyRadius * 0.45, bodyRadius * 0.72, bodyRadius * 0.35);
+      mesh.add(c1);
+      const c2 = new THREE.Mesh(new THREE.SphereGeometry(bodyRadius * 0.18, 12, 10), craterMat);
+      c2.scale.set(1, 0.25, 1);
+      c2.position.set(-bodyRadius * 0.55, bodyRadius * 0.58, -bodyRadius * 0.25);
+      mesh.add(c2);
+    }
 
-    const c2 = new THREE.Mesh(new THREE.SphereGeometry(bodyRadius * 0.18, 12, 10), craterMat);
-    c2.scale.set(1, 0.25, 1);
-    c2.position.set(-bodyRadius * 0.55, bodyRadius * 0.58, -bodyRadius * 0.25);
-    mesh.add(c2);
+    // Atmosphère (à partir de 57 %)
+    if (stage.index >= 3) {
+      const atmo = new THREE.Mesh(
+        new THREE.SphereGeometry(bodyRadius * 1.22, 24, 20),
+        new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.18, depthWrite: false })
+      );
+      mesh.add(atmo);
+    }
 
-    // Anneau cartoon autour des planètes paires
-    if (idx % 2 === 0) {
+    // Anneaux (à partir de 86 %)
+    if (stage.index >= 4) {
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(bodyRadius * 1.65, 1.4, 10, 40),
-        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        new THREE.TorusGeometry(bodyRadius * 1.65, 1.4, 10, 48),
+        new THREE.MeshBasicMaterial({ color: accent })
       );
       ring.rotation.x = Math.PI * 0.42;
       ring.rotation.y = 0.25;
       mesh.add(ring);
     }
 
-    // Petite lune qui orbite autour de la planète
+    // Lunes : une à partir de 57 %, deux pour un projet terminé
     const moonPivot = new THREE.Group();
     mesh.add(moonPivot);
-    const moon = addToonMesh(moonPivot, new THREE.SphereGeometry(bodyRadius * 0.28, 14, 12), 0xfacc15, 1.1);
-    moon.position.set(bodyRadius * 2.1, 4, 0);
+    if (stage.index >= 3) {
+      const moon = addToonMesh(moonPivot, new THREE.SphereGeometry(bodyRadius * 0.28, 14, 12), 0xfacc15, 1.1);
+      moon.position.set(bodyRadius * 2.1, 4, 0);
+    }
+    if (stage.index >= 5) {
+      const moon2 = addToonMesh(moonPivot, new THREE.SphereGeometry(bodyRadius * 0.2, 12, 10), 0xf4f1ea, 1.1);
+      moon2.position.set(-bodyRadius * 2.4, -3, bodyRadius * 0.6);
+      // Lumières de villes : le monde est habité !
+      const lightMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+      for (let i = 0; i < 9; i += 1) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.7, 6, 6), lightMat);
+        const th = (i / 9) * Math.PI * 2;
+        const ph = 0.6 + (i % 3) * 0.55;
+        dot.position.set(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)).multiplyScalar(bodyRadius * 1.01);
+        mesh.add(dot);
+      }
+    }
 
     return {
       game,
@@ -220,6 +269,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
       moonPivot,
       orbitRadius,
       bodyRadius,
+      stage,
       angle: 0.55 + idx * 1.1,
       speed: 0.24 - idx * 0.03
     };
@@ -806,7 +856,7 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
 
   function progressText(game) {
     const n = getDoneList(game).length;
-    return `Avancement ${getProgress(game)} % · ${n}/${ROADMAP_PHASES.length} phases`;
+    return `${getStage(game).label} · ${getProgress(game)} % · ${n}/${ROADMAP_PHASES.length} phases`;
   }
 
   function showInfo(planet) {
@@ -1370,6 +1420,11 @@ export function initSpaceUniverse({ canvasEl, onInspectGame } = {}) {
     if (destroyed) return;
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    // Pause automatique quand l'Univers n'est pas affiché (autre onglet du site ou du navigateur).
+    if (document.hidden || !canvas.isConnected || canvas.offsetParent === null) {
+      rafId = window.requestAnimationFrame(loop);
+      return;
+    }
     updateSimulation(dt, now * 0.001);
     renderer.render(scene, camera);
     updateLabels();

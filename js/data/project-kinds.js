@@ -6,6 +6,8 @@
 export const PROJECT_KINDS = [
   {
     id: 'game',
+    color: '#8B5CF6',
+    icon: '🎮',
     label: 'Jeu vidéo',
     article: 'Un jeu',
     genres: [
@@ -38,6 +40,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'roblox',
+    color: '#EF4444',
+    icon: '🧱',
     label: 'Jeu Roblox',
     article: 'Une expérience Roblox',
     genres: ['Obby', 'Tycoon', 'Simulator', 'Tower Defense Roblox', 'Roleplay', 'Horreur coop', 'Combat d’arène', 'Escape room'],
@@ -60,6 +64,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'website',
+    color: '#38BDF8',
+    icon: '🌐',
     label: 'Site web',
     article: 'Un site web',
     genres: ['Portfolio', 'Blog', 'Site vitrine', 'E-commerce', 'Landing page', 'Wiki / documentation', 'Forum communautaire', 'Site événementiel'],
@@ -82,6 +88,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'mobile',
+    color: '#10B981',
+    icon: '📱',
     label: 'Application mobile',
     article: 'Une application mobile',
     genres: ['Productivité', 'Santé / sport', 'Réseau social', 'Utilitaire', 'Éducation', 'Finance perso', 'Musique', 'Voyage'],
@@ -104,6 +112,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'desktop',
+    color: '#6366F1',
+    icon: '🖥️',
     label: 'Logiciel desktop',
     article: 'Un logiciel desktop',
     genres: ['Éditeur', 'Lecteur multimédia', 'Gestionnaire de fichiers', 'Outil créatif', 'Lanceur', 'Utilitaire système'],
@@ -120,6 +130,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'tool',
+    color: '#94A3B8',
+    icon: '⌨️',
     label: 'Outil / CLI',
     article: 'Un outil en ligne de commande',
     genres: ['Automatisation', 'Outil de dev', 'Script utilitaire', 'Générateur', 'Convertisseur', 'Analyseur'],
@@ -136,6 +148,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'bot',
+    color: '#5865F2',
+    icon: '🤖',
     label: 'Bot (Discord, Twitch…)',
     article: 'Un bot',
     genres: ['Bot Discord', 'Bot Twitch', 'Bot Telegram', 'Bot de modération', 'Bot de jeu', 'Bot musique'],
@@ -152,6 +166,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'extension',
+    color: '#F59E0B',
+    icon: '🧩',
     label: 'Extension navigateur',
     article: 'Une extension navigateur',
     genres: ['Productivité', 'Confidentialité', 'Personnalisation', 'Accessibilité', 'Outil de lecture'],
@@ -168,6 +184,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'backend',
+    color: '#14B8A6',
+    icon: '🗄️',
     label: 'API / Backend',
     article: 'Une API',
     genres: ['API REST', 'API GraphQL', 'Microservice', 'Serveur temps réel', 'Base de données'],
@@ -184,6 +202,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'ai',
+    color: '#EC4899',
+    icon: '🧠',
     label: 'Projet IA / Data',
     article: 'Un projet IA',
     genres: ['Chatbot', 'Analyse de données', 'Vision par ordinateur', 'Génération de contenu', 'Recommandation', 'Prédiction'],
@@ -200,6 +220,8 @@ export const PROJECT_KINDS = [
   },
   {
     id: 'mod',
+    color: '#84CC16',
+    icon: '🛠️',
     label: 'Mod / Plugin',
     article: 'Un mod',
     genres: ['Mod Minecraft', 'Plugin serveur Minecraft', 'Mod de jeu', 'Plugin d’éditeur', 'Plugin Blender', 'Plugin Roblox Studio'],

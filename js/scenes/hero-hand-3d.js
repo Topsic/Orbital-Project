@@ -1,5 +1,5 @@
 // js/scenes/hero-hand-3d.js
-import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import * as THREE from '../../vendor/three/three.module.js';
 import { createEl, clearElement } from '../core/security.js';
 
 const EDITORIAL_CHAPTERS = [
@@ -366,6 +366,12 @@ export function initHeroHand3D({ trackEl, stickyEl, stageEl, progressBarEl, indi
 
   function animate(nowMs) {
     if (destroyed) return;
+    // Économie de batterie : rien à dessiner si l'onglet est caché ou si on n'est pas sur l'accueil.
+    const cv = renderer.domElement;
+    if (document.hidden || cv.classList.contains('is-offscreen')) {
+      rafId = window.requestAnimationFrame(animate);
+      return;
+    }
     const t = nowMs * 0.001;
 
     smoothProgress += (scrollProgress - smoothProgress) * 0.14;

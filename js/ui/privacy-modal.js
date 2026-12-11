@@ -49,7 +49,7 @@ export function initPrivacyModal() {
       list([
         'Les projets, leurs textes et leurs images sont stockés dans la base de données Supabase du site, et non dans votre navigateur.',
         'Seul l’administrateur se connecte : son e-mail et sa session de connexion sont gérés par Supabase. Les visiteurs n’ont pas de compte.',
-        'Dans votre navigateur (localStorage) : votre choix de confidentialité et le thème (nécessaires), puis, seulement si vous l’acceptez, les filtres, les brouillons hors-ligne et la préférence audio.'
+        'Dans votre navigateur (localStorage) : votre choix de confidentialité et le thème (nécessaires), puis, seulement si vous l’acceptez, les filtres, les brouillons hors-ligne, les idées favorites, vos succès et la préférence audio.'
       ]),
       heading('Services tiers contactés'),
       list(SITE_INFO.thirdParties.map((t) => `${t.name} : ${t.purpose} (${t.data}).`)),
@@ -170,7 +170,7 @@ export function initPrivacyModal() {
           className: 'rgpd-option',
           children: [
             modalStorageBox,
-            createEl('span', { text: 'Mémoire du navigateur : filtres de la Vitrine et brouillons hors-ligne du Coffre' })
+            createEl('span', { text: 'Mémoire du navigateur : filtres, succès, idées favorites et brouillons hors-ligne du Coffre' })
           ]
         }),
         createEl('label', {

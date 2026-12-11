@@ -6,11 +6,20 @@ import { readConsentedItem, writeConsentedItem } from '../core/privacy.js';
 import { playUiTick } from '../core/audio.js';
 import { STATUSES } from './showcase-view.js';
 import { PROJECT_KINDS, KIND_BY_ID, kindOfGenre, stacksFor } from '../data/project-kinds.js';
+import { getKind, PERIODS, normalizeMonth, getJournal } from '../data/project-meta.js';
 
 const STORAGE_KEY = 'orbital_user_projects';
 const STORAGE_CATEGORY = 'storage';
 const OVERRIDES_KEY = 'orbital_project_overrides';
 const DRAFTS_KEY = 'orbital_project_drafts';
+const FAVORITES_KEY = 'orbital_idea_favorites';
+// Thèmes piochés pour « l'idée du jour » (même idée pour tout le monde, une nouvelle chaque jour).
+const DAILY_THEMES = [
+  'astronaute cuisine entraide', 'musique pluie robots', 'jardin planètes amitié', 'chats pirates trésor',
+  'école volcans énigmes', 'sport météo défis', 'dragons recyclage village', 'fusée livraison pizza',
+  'fantômes bibliothèque secrets', 'océan lumière exploration', 'temps horloge voyage', 'dessin couleurs souvenirs',
+  'train montagne aventure', 'sommeil rêves étoiles', 'insectes ville construction', 'cinéma monstres rires'
+];
 const CATEGORIES = [['prototype', 'Prototype'], ['production', 'Production'], ['archive', 'Archive']];
 const ORBIT_COLORS = ['#38BDF8', '#8B5CF6', '#EC4899', '#EF4444', '#4ADE80', '#FACC15'];
 
@@ -137,6 +146,9 @@ function buildConcept(values, existingCount) {
     stack: values.stack.trim().slice(0, 60) || 'À définir',
     genre: values.genre,
     kind: kind.id,
+    period: 'futur',
+    startedAt: new Date().toISOString().slice(0, 7),
+    journal: [],
     orbitColor: ORBIT_COLORS[existingCount % ORBIT_COLORS.length],
     orbitRadius: 150 + existingCount * 66,
     orbitSpeed: 0.2,
@@ -207,6 +219,18 @@ function loadOverrides() {
   const raw = readConsentedItem(STORAGE_CATEGORY, OVERRIDES_KEY, null);
   const parsed = typeof raw === 'string' ? safeJsonParse(raw, {}) : raw;
   return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...parsed } : {};
+}
+
+function loadFavorites() {
+  const raw = readConsentedItem(STORAGE_CATEGORY, FAVORITES_KEY, null);
+  const parsed = typeof raw === 'string' ? safeJsonParse(raw, []) : raw;
+  return Array.isArray(parsed) ? parsed.filter((i) => i && typeof i.title === 'string' && typeof i.idea === 'string').slice(0, 30) : [];
+}
+
+function ideaOfTheDay(date = new Date()) {
+  const dayNumber = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+  const theme = DAILY_THEMES[dayNumber % DAILY_THEMES.length];
+  return generateIdeas(theme, dayNumber)[0] || null;
 }
 
 function loadProjectDrafts() {
@@ -418,6 +442,58 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       titleInput.focus();
     }
 
+    let favorites = loadFavorites();
+    const favoritesOut = createEl('ul', { className: 'vault-favorites', attrs: { 'aria-live': 'polite' } });
+    function persistFavorites() { writeConsentedItem(STORAGE_CATEGORY, FAVORITES_KEY, JSON.stringify(favorites)); }
+    function isFavorite(idea) { return favorites.some((f) => f.title === idea.title && f.idea === idea.idea); }
+    function toggleFavorite(idea) {
+      if (isFavorite(idea)) favorites = favorites.filter((f) => !(f.title === idea.title && f.idea === idea.idea));
+      else favorites = [{ ...idea, savedAt: new Date().toISOString().slice(0, 10) }, ...favorites].slice(0, 30);
+      persistFavorites();
+      renderFavorites();
+    }
+    function renderFavorites() {
+      clearElement(favoritesOut);
+      if (!favorites.length) {
+        favoritesOut.appendChild(createEl('li', { className: 'vault-note', text: 'Cliquez sur « ☆ Garder » sous une idée pour la retrouver ici. (Elles restent dans ce navigateur si la « mémoire du navigateur » est acceptée.)' }));
+        return;
+      }
+      favorites.forEach((fav) => {
+        const use = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Utiliser', attrs: { type: 'button' } });
+        use.addEventListener('click', () => { playUiTick(); useIdea(fav); });
+        const del = createEl('button', { className: 'btn btn--utility btn--sm', text: 'Retirer', attrs: { type: 'button', 'aria-label': `Retirer ${fav.title} des favoris` } });
+        del.addEventListener('click', () => { playUiTick(); toggleFavorite(fav); renderIdeas(); });
+        favoritesOut.appendChild(createEl('li', { className: 'vault-project', children: [
+          createEl('div', { className: 'vault-project__text', children: [createEl('strong', { text: fav.title }), createEl('span', { text: `${fav.kindLabel || ''} · ${fav.genre || ''}` })] }),
+          use, del
+        ] }));
+      });
+    }
+
+    function ideaCard(idea, extraClass = '') {
+      const use = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Utiliser cette idée', attrs: { type: 'button' } });
+      use.addEventListener('click', () => { playUiTick(); useIdea(idea); });
+      const fav = createEl('button', { className: 'btn btn--utility btn--sm', text: isFavorite(idea) ? '★ Gardée' : '☆ Garder', attrs: { type: 'button', 'aria-pressed': String(isFavorite(idea)) } });
+      fav.addEventListener('click', () => {
+        playUiTick();
+        toggleFavorite(idea);
+        fav.textContent = isFavorite(idea) ? '★ Gardée' : '☆ Garder';
+        fav.setAttribute('aria-pressed', String(isFavorite(idea)));
+      });
+      return createEl('article', { className: `idea-card ${extraClass}`.trim(), children: [
+        createEl('span', { className: 'badge badge--violet', text: `${idea.kindLabel} · ${idea.genre}` }),
+        createEl('h4', { className: 'idea-card__title', text: idea.title }),
+        createEl('p', { text: idea.pitch }),
+        createEl('p', { className: 'idea-card__detail', text: idea.detail }),
+        createEl('div', { className: 'action-row', children: [use, fav] })
+      ] });
+    }
+
+    const dailyOut = createEl('div', { className: 'vault-ideas' });
+    const daily = ideaOfTheDay();
+    if (daily) dailyOut.appendChild(ideaCard(daily, 'idea-card--daily'));
+    renderFavorites();
+
     function renderIdeas() {
       clearElement(ideasOut);
       const notes = notesInput.value.trim();
@@ -426,17 +502,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
         ideasOut.appendChild(createEl('p', { className: 'form-feedback is-error', text: 'Écrivez quelques notes (au moins un ou deux mots-clés de 4 lettres ou plus) pour lancer le générateur.' }));
         return;
       }
-      ideas.forEach((idea) => {
-        const use = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Utiliser cette idée', attrs: { type: 'button' } });
-        use.addEventListener('click', () => { playUiTick(); useIdea(idea); });
-        ideasOut.appendChild(createEl('article', { className: 'idea-card', children: [
-          createEl('span', { className: 'badge badge--violet', text: `${idea.kindLabel} · ${idea.genre}` }),
-          createEl('h4', { className: 'idea-card__title', text: idea.title }),
-          createEl('p', { text: idea.pitch }),
-          createEl('p', { className: 'idea-card__detail', text: idea.detail }),
-          use
-        ] }));
-      });
+      ideas.forEach((idea) => ideasOut.appendChild(ideaCard(idea)));
     }
 
     ideasBtn.addEventListener('click', () => {
@@ -496,6 +562,44 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     const eStack = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-stack', type: 'text', maxlength: 80 } });
     const eRepo = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-repo', type: 'url', maxlength: 200, placeholder: 'https://github.com/…' } });
     const eTagline = createEl('textarea', { className: 'form-input vault-textarea', attrs: { id: 'vault-edit-tagline', rows: 3, maxlength: 300 } });
+    const eKind = createEl('select', { className: 'form-input', attrs: { id: 'vault-edit-kind' }, children: PROJECT_KINDS.map((k) => createEl('option', { text: `${k.icon} ${k.label}`, attrs: { value: k.id } })) });
+    const ePeriod = createEl('select', { className: 'form-input', attrs: { id: 'vault-edit-period' }, children: [
+      createEl('option', { text: 'Automatique (selon statut et avancement)', attrs: { value: '' } }),
+      ...PERIODS.map((p) => createEl('option', { text: `${p.label} : ${p.hint.toLowerCase()}`, attrs: { value: p.key } }))
+    ] });
+    const eStarted = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-started', type: 'month' } });
+    const eEnded = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-ended', type: 'month' } });
+    const eJournalDate = createEl('input', { className: 'form-input', attrs: { id: 'vault-journal-date', type: 'date' } });
+    const eJournalText = createEl('textarea', { className: 'form-input vault-textarea', attrs: { id: 'vault-journal-text', rows: 2, maxlength: 500, placeholder: 'Ex. : j’ai ajouté le mode multijoueur.' } });
+    const eJournalAdd = createEl('button', { className: 'btn btn--secondary btn--sm', text: 'Ajouter la note', attrs: { type: 'button' } });
+    const journalList = createEl('ul', { className: 'vault-journal' });
+    let draftJournal = [];
+    function renderJournalList() {
+      clearElement(journalList);
+      if (!draftJournal.length) { journalList.appendChild(createEl('li', { className: 'vault-note', text: 'Aucune note pour l’instant.' })); return; }
+      getJournal({ journal: draftJournal }).forEach((entry) => {
+        const del = createEl('button', { className: 'btn btn--utility btn--sm', text: 'Retirer', attrs: { type: 'button', 'aria-label': `Retirer la note du ${entry.date || 'sans date'}` } });
+        del.addEventListener('click', () => {
+          playUiTick();
+          const i = draftJournal.findIndex((x) => x.date === entry.date && String(x.text).trim() === entry.text);
+          if (i >= 0) draftJournal.splice(i, 1);
+          renderJournalList();
+        });
+        journalList.appendChild(createEl('li', { className: 'vault-journal__item', children: [
+          createEl('strong', { text: entry.date || 'Sans date' }), createEl('span', { text: entry.text }), del
+        ] }));
+      });
+    }
+    eJournalAdd.addEventListener('click', () => {
+      const text = eJournalText.value.trim();
+      if (text.length < 3) { eJournalText.focus(); return; }
+      playUiTick();
+      draftJournal.push({ date: eJournalDate.value || new Date().toISOString().slice(0, 10), text: text.slice(0, 500) });
+      eJournalText.value = '';
+      renderJournalList();
+      eFeedback.classList.remove('is-error');
+      eFeedback.textContent = 'Note ajoutée au brouillon : préparez l’aperçu puis publiez pour l’enregistrer.';
+    });
     const eActPick = createEl('select', { className: 'form-input', attrs: { id: 'vault-edit-act' } });
     const eActHead = createEl('input', { className: 'form-input', attrs: { id: 'vault-edit-act-head', type: 'text', maxlength: 100 } });
     const eActCopy = createEl('textarea', { className: 'form-input vault-textarea', attrs: { id: 'vault-edit-act-copy', rows: 4, maxlength: 700 } });
@@ -538,7 +642,7 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       const g = currentGame();
       const source = g ? (projectDrafts[String(g.id)] || g) : null;
       const has = !!g;
-      [eTitle, eCode, eStatus, eCat, eGenre, eStack, eRepo, eTagline, eLanguages, eSystems, eTools, eOrbitColor, eOrbitRadius, eOrbitSpeed, eBodyRadius, eCoverUrl, eScreenshots, coverFile, screenshotsFile, eActPick, eActHead, eActCopy, eWipCode, saveBtn, saveDraftBtn, publishBtn, ...metricRows.flatMap((r) => [r.label, r.value])].forEach((c) => { c.disabled = !has; });
+      [eTitle, eCode, eStatus, eCat, eGenre, eStack, eRepo, eTagline, eKind, ePeriod, eStarted, eEnded, eJournalDate, eJournalText, eJournalAdd, eLanguages, eSystems, eTools, eOrbitColor, eOrbitRadius, eOrbitSpeed, eBodyRadius, eCoverUrl, eScreenshots, coverFile, screenshotsFile, eActPick, eActHead, eActCopy, eWipCode, saveBtn, saveDraftBtn, publishBtn, ...metricRows.flatMap((r) => [r.label, r.value])].forEach((c) => { c.disabled = !has; });
       resetBtn.disabled = !has || !originals.has(g.id);
       if (!g) { pendingDraft = null; publishBtn.disabled = true; clearElement(previewHost); return; }
       eTitle.value = source.title || '';
@@ -549,6 +653,13 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       eStack.value = source.stack || '';
       eRepo.value = source.repoUrl || '';
       eTagline.value = source.tagline || '';
+      eKind.value = getKind(source).id;
+      ePeriod.value = ['passe', 'present', 'futur'].includes(source.period) ? source.period : '';
+      eStarted.value = normalizeMonth(source.startedAt);
+      eEnded.value = normalizeMonth(source.endedAt);
+      draftJournal = clone(Array.isArray(source.journal) ? source.journal : []);
+      eJournalDate.value = new Date().toISOString().slice(0, 10);
+      renderJournalList();
       eLanguages.value = (Array.isArray(source.languages) ? source.languages : []).join(', ');
       eSystems.value = (Array.isArray(source.systems) ? source.systems : []).join(', ');
       eTools.value = (Array.isArray(source.tools) ? source.tools : []).join(', ');
@@ -630,6 +741,14 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       createEl('div', { className: 'vault-field-row', children: [field('Nom', eTitle, 'vault-edit-title'), field('Code projet', eCode, 'vault-edit-code'), field('Statut', eStatus, 'vault-edit-status'), field('Catégorie', eCat, 'vault-edit-cat')] }),
       createEl('div', { className: 'vault-field-row', children: [field('Genre', eGenre, 'vault-edit-genre'), field('Technologie principale', eStack, 'vault-edit-stack'), field('Lien du dépôt HTTPS', eRepo, 'vault-edit-repo')] }),
       field('Résumé affiché sur la carte', eTagline, 'vault-edit-tagline'),
+      createEl('h4', { className: 'vault-subtitle', text: 'Type et place dans le Parcours' }),
+      createEl('div', { className: 'vault-field-row', children: [field('Type de projet', eKind, 'vault-edit-kind'), field('Période (frise)', ePeriod, 'vault-edit-period')] }),
+      createEl('div', { className: 'vault-field-row', children: [field('Commencé en', eStarted, 'vault-edit-started'), field('Terminé en (facultatif)', eEnded, 'vault-edit-ended')] }),
+      createEl('h4', { className: 'vault-subtitle', text: 'Journal de bord' }),
+      createEl('p', { className: 'vault-note', text: 'De courtes notes datées, visibles par tous dans la fiche du projet. Elles montrent que le projet avance.' }),
+      createEl('div', { className: 'vault-field-row', children: [field('Date', eJournalDate, 'vault-journal-date'), field('Note', eJournalText, 'vault-journal-text')] }),
+      createEl('div', { className: 'action-row', children: [eJournalAdd] }),
+      journalList,
       createEl('div', { className: 'vault-field-row', children: [field('Langages (séparés par des virgules)', eLanguages, 'vault-edit-languages'), field('Systèmes / plateformes', eSystems, 'vault-edit-systems'), field('IDE / outils', eTools, 'vault-edit-tools')] }),
       createEl('h4', { className: 'vault-subtitle', text: 'Apparence de la planète' }),
       createEl('div', { className: 'vault-field-row vault-orbit-fields', children: [field('Couleur', eOrbitColor, 'vault-edit-orbit-color'), field('Rayon orbital', eOrbitRadius, 'vault-edit-orbit-radius'), field('Vitesse orbitale', eOrbitSpeed, 'vault-edit-orbit-speed'), field('Taille de la planète', eBodyRadius, 'vault-edit-body-radius')] }),
@@ -664,6 +783,9 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
       if (coverUrl && !coverUrl.toLowerCase().startsWith('https://')) throw new Error('L’URL de couverture doit commencer par https://');
       const screenshots = eScreenshots.value.split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
       if (screenshots.some((url) => !url.toLowerCase().startsWith('https://'))) throw new Error('Chaque URL de capture doit commencer par https://');
+      const startedAt = normalizeMonth(eStarted.value);
+      const endedAt = normalizeMonth(eEnded.value);
+      if (startedAt && endedAt && endedAt < startedAt) throw new Error('La date de fin doit venir après la date de début.');
       const orbitRadius = Number(eOrbitRadius.value);
       const orbitSpeed = Number(eOrbitSpeed.value);
       const bodyRadius = Number(eBodyRadius.value);
@@ -677,7 +799,11 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
         systems: eSystems.value.split(/[,;|]/).map((v) => v.trim()).filter(Boolean),
         tools: eTools.value.split(/[,;|]/).map((v) => v.trim()).filter(Boolean),
         orbitColor: eOrbitColor.value, orbitRadius, orbitSpeed, bodyRadius,
-        coverUrl: coverUrl || null, screenshots, acts: clone(draftActs)
+        coverUrl: coverUrl || null, screenshots, acts: clone(draftActs),
+        kind: KIND_BY_ID.has(eKind.value) ? eKind.value : getKind(g).id,
+        period: ['passe', 'present', 'futur'].includes(ePeriod.value) ? ePeriod.value : '',
+        startedAt, endedAt,
+        journal: getJournal({ journal: draftJournal })
       };
     }
 
@@ -830,7 +956,9 @@ export function initVaultView({ onPublishConcept, onDeleteConcept, onUpdateConce
     const vaultGrid = createEl('div', { className: 'vault-grid', children: [
       panel('Générateur d’idées', 'Tapez quelques notes en vrac : mots-clés, envies, personnages. Choisissez un type (site, appli, jeu Roblox, bot, outil…) ou laissez « Surprise » : le générateur en tire trois concepts avec titre, technologie et idée originale.', [
         field('Type de projet à générer', ideaKindSelect, 'vault-idea-kind'),
-        field('Vos notes', notesInput, 'vault-notes'), createEl('div', { className: 'action-row', children: [ideasBtn] }), ideasOut
+        field('Vos notes', notesInput, 'vault-notes'), createEl('div', { className: 'action-row', children: [ideasBtn] }), ideasOut,
+        createEl('h4', { className: 'vault-subtitle', text: 'Idée du jour' }), dailyOut,
+        createEl('h4', { className: 'vault-subtitle', text: 'Idées favorites' }), favoritesOut
       ]),
       panel('Créer un projet', 'Écrivez votre idée avec vos mots : elle est enregistrée comme brouillon privé. Prévisualisez la fiche dans « Gérer la Vitrine », puis publiez-la quand elle est prête.', [createForm]),
       wide(panel('Gérer la Vitrine', 'Modifiez les champs du projet, préparez un aperçu, gardez un brouillon privé puis publiez les changements vers la Vitrine et Supabase.', [editForm])), 
